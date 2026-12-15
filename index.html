@@ -126,10 +126,18 @@
     .section-meta { display: flex; align-items: center; justify-content: space-between; margin: 4px 2px 10px; font-size: 12px; color: var(--text-sec); }
     .section-divider-label { margin: 18px 2px 10px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 12px; font-weight: 500; color: var(--text-sec); }
 
-    .card-list { display: flex; flex-direction: column; gap: 10px; }
-    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 15px; cursor: pointer; }
+    .card-list { display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 15px 14px;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(26, 26, 26, 0.04);
+    }
     .card.sold-out { opacity: 0.62; }
     .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .venue-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
     .badge-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 500; line-height: 1.3; }
     .badge-acik { background: var(--acik-bg); color: var(--acik-text); }
@@ -138,12 +146,31 @@
     .badge-neutral { background: var(--tag-bg); color: var(--tag-text); }
     .card-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; margin: -4px -6px 0 0; }
     .source-line { font-size: 12px; font-weight: 500; color: var(--text-sec); margin-bottom: 3px; }
-    .card-title { font-size: 15px; font-weight: 600; color: var(--text-main); margin: 0 0 6px; line-height: 1.35; letter-spacing: -0.01em; }
+    .card-title { font-size: 15.5px; font-weight: 600; color: var(--text-main); margin: 0 0 6px; line-height: 1.35; letter-spacing: -0.012em; }
     .card-desc { font-size: 13px; color: var(--text-sec); margin: 0 0 10px; line-height: 1.48; }
     .card-datetime { font-size: 12.5px; font-weight: 500; color: var(--text-main); margin-bottom: 9px; display: flex; align-items: center; gap: 6px; }
-    .card-status-strip { font-size: 12px; color: var(--text-main); background: var(--tag-bg); border-radius: 8px; padding: 6px 9px; margin: 0 0 9px; line-height: 1.35; }
+    .card-status-wrap { margin: 0 0 9px; }
+    .card-status-strip {
+      display: inline-block;
+      max-width: 100%;
+      font-size: 12px;
+      color: var(--tag-text);
+      background: var(--tag-bg);
+      border-radius: 8px;
+      padding: 4px 9px;
+      line-height: 1.35;
+    }
 
     .meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .card-footer-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding-top: 10px;
+      margin-top: 2px;
+      border-top: 1px solid var(--tag-bg);
+    }
     .tag-neutral { background: var(--tag-bg); color: var(--tag-text); padding: 3px 8px; border-radius: 7px; font-size: 11.5px; font-weight: 400; }
     .price-box { border: 1px solid var(--border); background: var(--bg-card); color: var(--text-main); padding: 2px 8px; border-radius: 7px; font-size: 11.5px; font-weight: 400; }
 
@@ -188,23 +215,66 @@
       }
     }
 
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(26, 26, 26, 0.42); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(26, 26, 26, 0.44); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
     .modal-backdrop.open { display: flex; }
-    .sheet { width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; background: var(--bg-card); border-radius: 22px 22px 0 0; padding: 16px 18px 28px; border-top: 1px solid var(--border); }
-    .sheet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .sheet {
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-page);
+      border-radius: 22px 22px 0 0;
+      padding: 14px 16px 28px;
+      border-top: 1px solid var(--border);
+    }
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
     .sheet-kicker { font-size: 12px; font-weight: 500; color: var(--text-sec); }
-    .detail-block { padding: 12px 0; border-top: 1px solid var(--border); }
-    .detail-block h4 { font-size: 12px; font-weight: 600; color: var(--text-sec); margin: 0 0 6px; text-transform: uppercase; letter-spacing: 0.03em; }
-    .detail-block p { margin: 0; font-size: 13.5px; color: var(--text-main); font-weight: 400; line-height: 1.55; }
 
-    .hazirlik-box { background: var(--secki-bg); color: var(--secki-text); border-radius: 14px; padding: 14px; margin: 12px 0; }
-    .hazirlik-box h4 { font-size: 12px; font-weight: 600; margin: 0 0 8px; color: var(--secki-text); }
+    .detail-hero {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 15px;
+      margin-bottom: 10px;
+    }
+
+    .detail-block {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 15px;
+      margin-top: 10px;
+    }
+    .detail-block h4 {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin: 0 0 6px;
+      letter-spacing: -0.005em;
+    }
+    .detail-block p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-sec);
+      font-weight: 400;
+      line-height: 1.55;
+    }
+
+    .hazirlik-box { background: var(--secki-bg); color: var(--secki-text); border-radius: 14px; padding: 14px; margin: 10px 0; border: 1px solid rgba(122, 91, 31, 0.2); }
+    .hazirlik-box h4 { font-size: 12.5px; font-weight: 600; margin: 0 0 8px; color: var(--secki-text); }
     .hazirlik-box ul { margin: 0 0 10px; padding-left: 18px; font-size: 13px; color: var(--text-main); }
     .hazirlik-box li { margin-bottom: 5px; }
     .book-rec { display: flex; align-items: flex-start; gap: 9px; padding-top: 9px; border-top: 1px solid rgba(122, 91, 31, 0.2); font-size: 13px; color: var(--text-main); }
 
-    .cta-stack { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
-    .cal-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+    .cta-stack { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 4px; }
+    .cal-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
 
     .empty-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 26px 18px; text-align: center; color: var(--text-sec); font-size: 13.5px; }
     .empty-box strong { display: block; color: var(--text-main); font-weight: 600; margin-bottom: 6px; }
@@ -286,7 +356,7 @@
     (function loadInterFont() {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = 'https' + '://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap';
+      link.href = 'https' + '://[fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap)';
       document.head.appendChild(link);
     })();
 
@@ -348,6 +418,11 @@
       if (!text) return '';
       return String(text).replace(/\[Teyit:[^\]]*\]\.?/gi, '').replace(/\s{2,}/g, ' ').replace(/\.\s*\./g, '.').trim();
     }
+    function displayCategory(cat) {
+      if (!cat) return '';
+      if (cat === 'İBB Miras & Kültür') return 'Kültür & Sanat';
+      return cat;
+    }
     function formatDateTr(iso) {
       if (!iso) return '';
       const d = new Date(iso);
@@ -385,11 +460,11 @@
       const src = state.sourcesById[ev.source_id];
       const place = ev.mekan_adi_override || (mekan ? mekan.kaynak_adi : (src ? src.kaynak_adi : ''));
       const query = [place, ev.semt, 'İstanbul'].filter(Boolean).join(', ');
-      return 'https' + '://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query);
+      return 'https' + '://[www.google.com/maps/search/?api=1&query=](https://www.google.com/maps/search/?api=1&query=)' + encodeURIComponent(query);
     }
     function getMapUrlForVenue(src) {
       const query = [src.kaynak_adi, src.semt !== 'Farklı Mekânlarda' ? src.semt : '', 'İstanbul'].filter(Boolean).join(', ');
-      return 'https' + '://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query);
+      return 'https' + '://[www.google.com/maps/search/?api=1&query=](https://www.google.com/maps/search/?api=1&query=)' + encodeURIComponent(query);
     }
     function getGoogleCalendarUrl(ev) {
       const start = new Date(ev.baslangic_zamani);
@@ -398,7 +473,7 @@
       const loc = [getEventOrganizerLine(ev), ev.semt, 'İstanbul'].filter(Boolean).join(', ');
       const details = `${ev.aciklama}\n\nKayıt: ${ev.kayit_url}`;
       return (
-        'https' + '://calendar.google.com/calendar/render?action=TEMPLATE' +
+        'https' + '://[calendar.google.com/calendar/render?action=TEMPLATE](https://calendar.google.com/calendar/render?action=TEMPLATE)' +
         '&text=' + encodeURIComponent(ev.baslik) +
         '&dates=' + fmt(start) + '/' + fmt(end) +
         '&location=' + encodeURIComponent(loc) +
@@ -462,9 +537,7 @@
       render();
 
       const headers = { apikey: key, Accept: 'application/json' };
-      if (key.startsWith('eyJ')) {
-        headers.Authorization = `Bearer ${key}`;
-      }
+      if (key.startsWith('eyJ')) headers.Authorization = `Bearer ${key}`;
 
       try {
         const nowIso = new Date().toISOString();
@@ -541,13 +614,15 @@
           <span class="sheet-kicker">Ücretsiz planda 1/1 hak dolu</span>
           <button class="icon-btn plain" onclick="closeModal()" aria-label="Kapat" style="font-size:20px;">&times;</button>
         </div>
-        <h3 class="card-title" style="margin-bottom:8px;">Mevcut takibi değiştirmek ister misin?</h3>
-        <p class="card-desc" style="margin-bottom:16px;">
-          Şu an <strong>${esc(currentLabel)}</strong> takip ediliyor. Ücretsiz planda aynı anda 1 mekân/ekip ve 1 etkinlik takip edilebilir.
-        </p>
-        <div class="cta-stack">
-          <button class="primary-btn" id="btn-swap-alarm">Mevcut takibi değiştir</button>
-          <button class="secondary-btn" id="btn-show-offer">Üyelikle ikisini de takip et</button>
+        <div class="detail-hero">
+          <h3 class="card-title" style="margin-bottom:8px;">Mevcut takibi değiştirmek ister misin?</h3>
+          <p class="card-desc" style="margin-bottom:14px;">
+            Şu an <strong>${esc(currentLabel)}</strong> takip ediliyor. Ücretsiz planda aynı anda 1 mekân/ekip ve 1 etkinlik takip edilebilir.
+          </p>
+          <div class="cta-stack">
+            <button class="primary-btn" id="btn-swap-alarm">Mevcut takibi değiştir</button>
+            <button class="secondary-btn" id="btn-show-offer">Üyelikle ikisini de takip et</button>
+          </div>
         </div>
       `);
       document.getElementById('btn-swap-alarm').onclick = () => {
@@ -568,21 +643,23 @@
             <span class="sheet-kicker">Üyelik</span>
             <button class="icon-btn plain" onclick="closeModal()" aria-label="Kapat" style="font-size:20px;">&times;</button>
           </div>
-          <h3 class="card-title" style="font-size:16.5px;margin-bottom:8px;">Tüm mekân, ekip ve etkinlikleri takip et</h3>
-          <p class="card-desc" style="margin-bottom:14px;">Yalnızca seçtiğin yaşa uygun etkinlikler açıldığında bildirim gelir.</p>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
-            <button class="card" id="plan-aylik" style="text-align:left;border-color:${selectedPlan === 'aylik' ? '#1A1A1A' : '#E2DFD7'};padding:12px;">
-              <div style="font-size:12px;color:#5C5A55;">Aylık</div>
-              <div style="font-size:16px;font-weight:600;margin-top:2px;">99 TL</div>
-              <div style="font-size:11.5px;color:#5C5A55;margin-top:2px;">Aylık yenilenir</div>
-            </button>
-            <button class="card" id="plan-yillik" style="text-align:left;border-color:${selectedPlan === 'yillik' ? '#1A1A1A' : '#E2DFD7'};padding:12px;">
-              <div style="font-size:12px;color:#5C5A55;">Yıllık</div>
-              <div style="font-size:16px;font-weight:600;margin-top:2px;">790 TL</div>
-              <div style="font-size:11.5px;color:#5C5A55;margin-top:2px;">Aylık 66 TL'ye denk gelir</div>
-            </button>
+          <div class="detail-hero">
+            <h3 class="card-title" style="font-size:16.5px;margin-bottom:8px;">Tüm mekân, ekip ve etkinlikleri takip et</h3>
+            <p class="card-desc" style="margin-bottom:14px;">Yalnızca seçtiğin yaşa uygun etkinlikler açıldığında bildirim gelir.</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+              <button class="card" id="plan-aylik" style="text-align:left;border-color:${selectedPlan === 'aylik' ? '#1A1A1A' : '#E2DFD7'};padding:12px;">
+                <div style="font-size:12px;color:#5C5A55;">Aylık</div>
+                <div style="font-size:16px;font-weight:600;margin-top:2px;">99 TL</div>
+                <div style="font-size:11.5px;color:#5C5A55;margin-top:2px;">Aylık yenilenir</div>
+              </button>
+              <button class="card" id="plan-yillik" style="text-align:left;border-color:${selectedPlan === 'yillik' ? '#1A1A1A' : '#E2DFD7'};padding:12px;">
+                <div style="font-size:12px;color:#5C5A55;">Yıllık</div>
+                <div style="font-size:16px;font-weight:600;margin-top:2px;">790 TL</div>
+                <div style="font-size:11.5px;color:#5C5A55;margin-top:2px;">Aylık 66 TL'ye denk gelir</div>
+              </button>
+            </div>
+            <button class="primary-btn" id="btn-start-early">Üyeliği Başlat</button>
           </div>
-          <button class="primary-btn" id="btn-start-early">Üyeliği Başlat</button>
         `);
         document.getElementById('plan-aylik').onclick = () => { selectedPlan = 'aylik'; renderOffer(); };
         document.getElementById('plan-yillik').onclick = () => { selectedPlan = 'yillik'; renderOffer(); };
@@ -592,10 +669,12 @@
               <span class="sheet-kicker">Erken Erişim Dönemi</span>
               <button class="icon-btn plain" onclick="closeModal()" aria-label="Kapat" style="font-size:20px;">&times;</button>
             </div>
-            <p class="card-desc" style="color:#1A1A1A;font-size:13.5px;line-height:1.6;">
-              Şu an erken erişim dönemindeyiz. Ödeme veya kart bilgisi almadan tüm mekân ve etkinlik takiplerini senin için açtık. Ücretli dönem başlamadan önce e-posta ile haber vereceğiz; onayın olmadan hiçbir ücretlendirme başlamaz.
-            </p>
-            <button class="primary-btn" onclick="closeModal()">Tamam</button>
+            <div class="detail-hero">
+              <p class="card-desc" style="color:#1A1A1A;font-size:13.5px;line-height:1.6;">
+                Şu an erken erişim dönemindeyiz. Ödeme veya kart bilgisi almadan tüm mekân ve etkinlik takiplerini senin için açtık. Ücretli dönem başlamadan önce e-posta ile haber vereceğiz; onayın olmadan hiçbir ücretlendirme başlamaz.
+              </p>
+              <button class="primary-btn" onclick="closeModal()">Tamam</button>
+            </div>
           `);
         };
       };
@@ -657,36 +736,38 @@
           </div>
         </div>
 
-        <div class="source-line">${esc(orgLine)}</div>
-        <h2 class="card-title" style="font-size:17px;margin-bottom:8px;">${esc(ev.baslik)}</h2>
-        <div class="card-datetime">${svgCalendar()} <span>${esc(formatDateTr(ev.baslangic_zamani))}</span></div>
+        <div class="detail-hero">
+          <div class="source-line">${esc(orgLine)}</div>
+          <h2 class="card-title" style="font-size:17px;margin-bottom:8px;">${esc(ev.baslik)}</h2>
+          <div class="card-datetime">${svgCalendar()} <span>${esc(formatDateTr(ev.baslangic_zamani))}</span></div>
 
-        <div class="meta-row" style="margin-bottom:12px;">
-          <span class="tag-neutral">${esc(formatAge(ev.min_yas, ev.max_yas))}</span>
-          <span class="tag-neutral">${esc(ev.semt)} · ${esc(ev.yaka)}</span>
-          ${langBadge}
-          ${priceHtml}
-        </div>
-
-        <p class="card-desc" style="color:#1A1A1A;font-size:13.5px;margin-bottom:12px;">${esc(ev.aciklama)}</p>
-        ${hazirlikHtml}
-
-        <div class="cta-stack">
-          ${ev.durum === 'tukendi'
-            ? `<a class="primary-btn disabled" href="${esc(ev.kayit_url)}" target="_blank" rel="noopener">Kontenjan Doldu · Kaynak Sayfası</a>`
-            : `<a class="primary-btn" href="${esc(ev.kayit_url)}" target="_blank" rel="noopener">${svgExternal()} <span>Kayıt / Bilet Sayfasına Git</span></a>`
-          }
-          <button class="secondary-btn" id="btn-toggle-cal">${svgCalendar()} <span>Takvime Ekle</span></button>
-          <div class="cal-menu" id="cal-menu" style="display:none;">
-            <button class="secondary-btn" id="btn-apple-cal">Apple Takvim</button>
-            <a class="secondary-btn" href="${esc(getGoogleCalendarUrl(ev))}" target="_blank" rel="noopener">Google Takvim</a>
+          <div class="meta-row" style="margin-bottom:12px;">
+            <span class="tag-neutral">${esc(formatAge(ev.min_yas, ev.max_yas))}</span>
+            <span class="tag-neutral">${esc(ev.semt)} · ${esc(ev.yaka)}</span>
+            ${langBadge}
+            ${priceHtml}
           </div>
-          <a class="secondary-btn" href="${esc(getMapUrlForEvent(ev))}" target="_blank" rel="noopener">${svgPin()} <span>Haritada Aç (${esc(ev.mekan_adi_override || (mekan ? mekan.kaynak_adi : ev.semt))})</span></a>
+
+          <p class="card-desc" style="color:#1A1A1A;font-size:13.5px;margin-bottom:0;">${esc(ev.aciklama)}</p>
+
+          <div class="cta-stack">
+            ${ev.durum === 'tukendi'
+              ? `<a class="primary-btn disabled" href="${esc(ev.kayit_url)}" target="_blank" rel="noopener">Kontenjan Doldu · Kaynak Sayfası</a>`
+              : `<a class="primary-btn" href="${esc(ev.kayit_url)}" target="_blank" rel="noopener">${svgExternal()} <span>Kayıt / Bilet Sayfasına Git</span></a>`
+            }
+            <button class="secondary-btn" id="btn-toggle-cal">${svgCalendar()} <span>Takvime Ekle</span></button>
+            <div class="cal-menu" id="cal-menu" style="display:none;">
+              <button class="secondary-btn" id="btn-apple-cal">Apple Takvim</button>
+              <a class="secondary-btn" href="${esc(getGoogleCalendarUrl(ev))}" target="_blank" rel="noopener">Google Takvim</a>
+            </div>
+            <a class="secondary-btn" href="${esc(getMapUrlForEvent(ev))}" target="_blank" rel="noopener">${svgPin()} <span>Haritada Aç (${esc(ev.mekan_adi_override || (mekan ? mekan.kaynak_adi : ev.semt))})</span></a>
+          </div>
         </div>
 
+        ${hazirlikHtml}
         ${showOtopark ? `<div class="detail-block"><h4>Otopark & Ulaşım</h4><p>${esc(otopark)}</p></div>` : ''}
         ${showZiyaret ? `<div class="detail-block"><h4>Ziyaret Notları</h4><p>${esc(ziyaret)}</p></div>` : ''}
-        ${!showOtopark && !showZiyaret ? `<div class="detail-block"><h4>Konum Notu</h4><p style="color:#5C5A55;">Bu etkinlik sabit mekân listesi dışındaki bir alanda gerçekleşir; kesin adres için kayıt sayfası ve harita bağlantısını kontrol edin.</p></div>` : ''}
+        ${!showOtopark && !showZiyaret ? `<div class="detail-block"><h4>Konum Notu</h4><p>Bu etkinlik sabit mekân listesi dışındaki bir alanda gerçekleşir; kesin adres için kayıt sayfası ve harita bağlantısını kontrol edin.</p></div>` : ''}
       `);
 
       document.getElementById('detail-save-btn').onclick = () => { toggleSaveEvent(ev.id); openEventDetail(ev.id); };
@@ -705,6 +786,7 @@
       const isSaved = state.savedVenues.includes(src.id);
       const isAlarm = state.alarms.sourceId === src.id;
       const upcoming = state.events.filter((e) => e.source_id === src.id || e.mekan_id === src.id);
+      const isSabit = src.tur === 'Sabit Mekân';
 
       const ziyaretUcret = cleanEditorialText(src.ziyaret_ve_ucret);
       const otopark = cleanEditorialText(src.otopark_ve_ulasim);
@@ -715,9 +797,13 @@
       if (src.alt_degistirme && src.alt_degistirme !== 'Teyit Bekliyor' && src.alt_degistirme !== 'Uygulanmaz') tags.push(`Alt değiştirme ünitesi ${src.alt_degistirme.toLowerCase()}`);
       if (src.kafe && src.kafe !== 'Teyit Bekliyor' && src.kafe !== 'Uygulanmaz') tags.push(`Kafe: ${src.kafe}`);
 
+      const kickerText = isSabit
+        ? `${displayCategory(src.alt_kategori)} · ${src.semt}`
+        : `${src.semt} · ${src.yaka}`;
+
       openModal(`
         <div class="sheet-header">
-          <span class="sheet-kicker">${esc(src.alt_kategori)} · ${esc(src.semt)}</span>
+          <span class="sheet-kicker">${esc(kickerText)}</span>
           <div style="display:flex;align-items:center;gap:4px;">
             <button class="icon-btn plain" id="venue-save-btn" aria-label="Listeme ekle">${svgBookmark(isSaved)}</button>
             ${src.alarm_uygun ? `<button class="icon-btn plain" id="venue-alarm-btn" aria-label="Alarm kur">${svgBell(isAlarm, '#1A1A1A')}</button>` : ''}
@@ -725,21 +811,28 @@
           </div>
         </div>
 
-        <h2 class="card-title" style="font-size:17px;margin-bottom:8px;">${esc(src.kaynak_adi)}</h2>
-        ${src.kart_durum_satiri ? `<div class="card-status-strip">${esc(src.kart_durum_satiri)}</div>` : ''}
-        <p class="card-desc" style="color:#1A1A1A;font-size:13.5px;">${esc(src.aciklama)}</p>
-        ${tags.length ? `<div class="meta-row" style="margin-bottom:12px;">${tags.map((t) => `<span class="tag-neutral">${esc(t)}</span>`).join('')}</div>` : ''}
-        ${src.alt_kategori !== 'Çoklu Mekânlı Ekip' ? `<div class="cta-stack"><a class="secondary-btn" href="${esc(getMapUrlForVenue(src))}" target="_blank" rel="noopener">${svgPin()} <span>Haritada Aç</span></a></div>` : ''}
+        <div class="detail-hero">
+          <h2 class="card-title" style="font-size:17px;margin-bottom:8px;">${esc(src.kaynak_adi)}</h2>
+          ${src.kart_durum_satiri ? `<div class="card-status-wrap"><span class="card-status-strip">${esc(src.kart_durum_satiri)}</span></div>` : ''}
+          <p class="card-desc" style="color:#1A1A1A;font-size:13.5px;margin-bottom:${tags.length ? '10px' : '0'};">${esc(src.aciklama)}</p>
+          ${tags.length ? `<div class="meta-row">${tags.map((t) => `<span class="tag-neutral">${esc(t)}</span>`).join('')}</div>` : ''}
+          ${src.alt_kategori !== 'Çoklu Mekânlı Ekip' ? `
+            <div class="cta-stack">
+              <a class="primary-btn" href="${esc(getMapUrlForVenue(src))}" target="_blank" rel="noopener">${svgPin()} <span>Haritada Aç</span></a>
+            </div>
+          ` : ''}
+        </div>
+
         ${ziyaretUcret ? `<div class="detail-block"><h4>Ziyaret & Ücret</h4><p>${esc(ziyaretUcret)}</p></div>` : ''}
         ${otopark && otopark !== 'O günkü mekândan otomatik çekilir' ? `<div class="detail-block"><h4>Otopark & Ulaşım</h4><p>${esc(otopark)}</p></div>` : ''}
         ${ziyaretNot && ziyaretNot !== 'O günkü mekândan otomatik çekilir' ? `<div class="detail-block"><h4>Ziyaret Notları</h4><p>${esc(ziyaretNot)}</p></div>` : ''}
         ${upcoming.length ? `
           <div class="detail-block">
             <h4>Yaklaşan Etkinlikler (${upcoming.length})</h4>
-            <div class="card-list" style="margin-top:8px;">
+            <div class="card-list" style="margin-top:8px;gap:8px;">
               ${upcoming.slice(0, 6).map((ev) => `
-                <div class="card" style="padding:11px 12px;" onclick="openEventDetail('${esc(ev.id)}')">
-                  <div style="font-size:13.5px;font-weight:600;margin-bottom:3px;">${esc(ev.baslik)}</div>
+                <div class="card" style="padding:11px 12px;background:var(--bg-page);box-shadow:none;" onclick="openEventDetail('${esc(ev.id)}')">
+                  <div style="font-size:13.5px;font-weight:600;margin-bottom:3px;color:var(--text-main);">${esc(ev.baslik)}</div>
                   <div style="font-size:12px;color:#5C5A55;">${esc(formatDateTr(ev.baslangic_zamani))} · ${esc(formatAge(ev.min_yas, ev.max_yas))}</div>
                 </div>
               `).join('')}
@@ -759,13 +852,15 @@
           <span class="sheet-kicker">Hesap</span>
           <button class="icon-btn plain" onclick="closeModal()" aria-label="Kapat" style="font-size:20px;">&times;</button>
         </div>
-        <h3 class="card-title" style="margin-bottom:6px;">Giriş yap</h3>
-        <p class="card-desc">Giriş kodu almak için e-posta adresinle devam et.</p>
-        <input class="text-input" id="login-email-input" type="email" placeholder="ornek@eposta.com" style="margin-bottom:10px;" />
-        <button class="primary-btn" id="btn-demo-login">Giriş Kodu Gönder</button>
-        <div style="margin-top:10px;text-align:center;"><button class="mini-link" id="btn-kvkk">KVKK Aydınlatma Metni</button></div>
+        <div class="detail-hero">
+          <h3 class="card-title" style="margin-bottom:6px;">Giriş yap</h3>
+          <p class="card-desc">Giriş kodu almak için e-posta adresinle devam et.</p>
+          <input class="text-input" id="login-email-input" type="email" placeholder="ornek@eposta.com" style="margin-bottom:10px;" />
+          <button class="primary-btn" id="btn-demo-login">Giriş Kodu Gönder</button>
+          <div style="margin-top:10px;text-align:center;"><button class="mini-link" id="btn-kvkk">KVKK Aydınlatma Metni</button></div>
+        </div>
 
-        <div class="detail-block" style="margin-top:18px;">
+        <div class="detail-block">
           <h4>Supabase Bağlantısı</h4>
           <label class="field-label" for="cfg-url">Project URL</label>
           <input class="text-input" id="cfg-url" type="text" value="${esc(state.config.url)}" placeholder="proje-id.supabase.co" />
@@ -854,27 +949,28 @@
       const isSaved = state.savedVenues.includes(src.id);
       const isAlarm = state.alarms.sourceId === src.id;
       const evCount = state.events.filter((e) => e.source_id === src.id || e.mekan_id === src.id).length;
+      const isSabit = src.tur === 'Sabit Mekân';
       const alarmBtnHtml = (!hideAlarm && src.alarm_uygun)
         ? `<button class="icon-btn plain" aria-label="Mekân alarmı" onclick="requestAlarmToggle('source', ${src.id}, event)">${svgBell(isAlarm, '#1A1A1A')}</button>`
         : '';
 
       return `
         <article class="card" onclick="openVenueDetail(${src.id})">
-          <div class="card-top">
-            <div class="badge-group">
-              <span class="badge badge-neutral">${esc(src.alt_kategori)}</span>
-              ${evCount > 0 ? `<span class="badge badge-acik">${evCount} etkinlik</span>` : ''}
+          <div class="venue-card-head">
+            <div style="min-width:0;">
+              <h3 class="card-title" style="margin-bottom:2px;">${esc(src.kaynak_adi)}</h3>
+              ${isSabit ? `<div class="source-line" style="margin-bottom:0;">${esc(displayCategory(src.alt_kategori))}</div>` : ''}
             </div>
             <div class="card-actions">
               ${alarmBtnHtml}
               <button class="icon-btn plain" aria-label="Listeme ekle" onclick="toggleSaveVenue(${src.id}, event)">${svgBookmark(isSaved)}</button>
             </div>
           </div>
-          <h3 class="card-title">${esc(src.kaynak_adi)}</h3>
-          ${src.kart_durum_satiri ? `<div class="card-status-strip">${esc(src.kart_durum_satiri)}</div>` : ''}
+          ${src.kart_durum_satiri ? `<div class="card-status-wrap"><span class="card-status-strip">${esc(src.kart_durum_satiri)}</span></div>` : ''}
           <p class="card-desc">${esc(src.aciklama)}</p>
-          <div class="meta-row">
+          <div class="card-footer-row">
             <span class="tag-neutral">${esc(src.semt)} · ${esc(src.yaka)}</span>
+            ${evCount > 0 ? `<span class="badge badge-acik">${evCount} etkinlik</span>` : ''}
             ${src.pazartesi_acik_filtre === 'Evet' && !src.kart_durum_satiri ? '<span class="tag-neutral">Pazartesi açık</span>' : ''}
           </div>
         </article>
@@ -939,12 +1035,12 @@
       const isSabit = state.venueBlock === 'sabit';
       const base = state.sources.filter((s) => isSabit ? s.tur === 'Sabit Mekân' : s.tur !== 'Sabit Mekân');
       const categories = isSabit
-        ? ['Müze', 'İBB Miras & Kültür', 'Kitapçı & Stüdyo', 'Doğa & Açık Hava']
-        : ['Sabit Adresli Program', 'Çoklu Mekânlı Ekip'];
+        ? ['Müze', 'Kültür & Sanat', 'Kitapçı & Stüdyo', 'Doğa & Açık Hava']
+        : [];
       const filtered = base.filter((s) => {
         if (isSabit && state.mondayOpen && s.pazartesi_acik_filtre !== 'Evet') return false;
         if (state.venueYaka && !String(s.yaka || '').includes(state.venueYaka)) return false;
-        if (state.venueCategory && s.alt_kategori !== state.venueCategory) return false;
+        if (state.venueCategory && displayCategory(s.alt_kategori) !== state.venueCategory) return false;
         return true;
       });
       const sabitCount = state.sources.filter((s) => s.tur === 'Sabit Mekân').length;
