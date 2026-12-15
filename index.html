@@ -30,10 +30,6 @@
     html, body {
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      overscroll-behavior: none;
       background: var(--bg-page);
       color: var(--text-main);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -46,19 +42,22 @@
 
     .app-shell {
       max-width: 440px;
-      width: 100%;
-      height: 100vh;
-      height: 100dvh;
+      min-height: 100vh;
       margin: 0 auto;
       background: var(--bg-page);
       display: flex;
       flex-direction: column;
-      overflow: hidden;
       position: relative;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    }
+
+    .app-shell.in-detail {
+      padding-bottom: calc(32px + env(safe-area-inset-bottom));
     }
 
     .top-bar {
-      flex-shrink: 0;
+      position: sticky;
+      top: 0;
       z-index: 20;
       background: var(--bg-page);
       padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
@@ -72,6 +71,19 @@
     .brand-title { font-size: 16.5px; font-weight: 500; letter-spacing: -0.015em; color: var(--text-main); margin: 0; line-height: 1.25; }
     .brand-sub { font-size: 12px; font-weight: 400; color: var(--text-sec); margin: 2px 0 0; line-height: 1.3; }
 
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 500;
+      padding: 4px 6px 4px 0;
+      cursor: pointer;
+    }
+
     .icon-btn {
       width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border);
       background: var(--bg-card); color: var(--text-main);
@@ -79,14 +91,7 @@
     }
     .icon-btn.plain { border: none; background: transparent; width: 34px; height: 34px; }
 
-    main {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior-y: contain;
-      padding: 12px 16px 24px;
-    }
+    main { flex: 1; padding: 12px 16px 16px; }
 
     .setup-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 18px 16px; margin-bottom: 16px; }
     .setup-card h2 { font-size: 15px; font-weight: 600; margin: 0 0 6px; }
@@ -98,50 +103,21 @@
     }
     .text-input:focus { border-color: var(--text-main); background: var(--bg-card); }
 
-    .venue-search-wrap {
-      position: relative;
-      margin-bottom: 10px;
-    }
+    .venue-search-wrap { position: relative; margin-bottom: 10px; }
     .venue-search-icon {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--text-sec);
-      pointer-events: none;
-      display: inline-flex;
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      color: var(--text-sec); pointer-events: none; display: inline-flex;
     }
     .venue-search-input {
-      width: 100%;
-      padding: 9px 34px 9px 35px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      color: var(--text-main);
-      font-size: 13px;
-      outline: none;
+      width: 100%; padding: 9px 34px 9px 35px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--bg-card); color: var(--text-main); font-size: 13px; outline: none;
     }
-    .venue-search-input::placeholder {
-      color: var(--text-sec);
-    }
-    .venue-search-input:focus {
-      border-color: var(--text-main);
-    }
+    .venue-search-input::placeholder { color: var(--text-sec); }
+    .venue-search-input:focus { border-color: var(--text-main); }
     .venue-search-clear {
-      position: absolute;
-      right: 6px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 26px;
-      height: 26px;
-      border: none;
-      background: transparent;
-      color: var(--text-sec);
-      font-size: 16px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      width: 26px; height: 26px; border: none; background: transparent;
+      color: var(--text-sec); font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
     }
 
     .primary-btn {
@@ -195,9 +171,7 @@
       cursor: pointer;
       transition: background-color 0.1s ease;
     }
-    .card:active {
-      background: #FAF9F6;
-    }
+    .card:active { background: #FAF9F6; }
     .card.sold-out { opacity: 0.62; }
     .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
     .venue-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
@@ -214,25 +188,14 @@
     .card-datetime { font-size: 12.5px; font-weight: 500; color: var(--text-main); margin-bottom: 9px; display: flex; align-items: center; gap: 6px; }
     .card-status-wrap { margin: 0 0 9px; }
     .card-status-strip {
-      display: inline-block;
-      max-width: 100%;
-      font-size: 12px;
-      color: var(--tag-text);
-      background: var(--tag-bg);
-      border-radius: 8px;
-      padding: 4px 9px;
-      line-height: 1.35;
+      display: inline-block; max-width: 100%; font-size: 12px; color: var(--tag-text);
+      background: var(--tag-bg); border-radius: 8px; padding: 4px 9px; line-height: 1.35;
     }
 
     .meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .card-footer-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      padding-top: 10px;
-      margin-top: 2px;
-      border-top: 1px solid var(--tag-bg);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding-top: 10px; margin-top: 2px; border-top: 1px solid var(--tag-bg);
     }
     .tag-neutral { background: var(--tag-bg); color: var(--tag-text); padding: 3px 8px; border-radius: 7px; font-size: 11.5px; font-weight: 400; }
     .price-box { border: 1px solid var(--border); background: var(--bg-card); color: var(--text-main); padding: 2px 8px; border-radius: 7px; font-size: 11.5px; font-weight: 400; }
@@ -242,60 +205,78 @@
     .segment-btn.active { background: var(--bg-card); color: var(--text-main); box-shadow: 0 1px 2px rgba(26, 26, 26, 0.06); }
 
     .bottom-nav {
-      flex-shrink: 0;
-      width: 100%;
-      background: var(--bg-card);
-      border-top: 1px solid var(--border);
+      position: fixed;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      left: 0;
+      right: 0;
+      margin: 0 auto;
+      width: calc(100% - 32px);
+      max-width: 396px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      box-shadow: 0 6px 20px rgba(26, 26, 26, 0.08);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+      padding: 5px;
+      gap: 4px;
       z-index: 30;
     }
-    .nav-item { border: none; background: transparent; color: var(--text-sec); display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 500; cursor: pointer; padding: 4px 0; }
-    .nav-item.active { color: var(--text-main); }
+    .bottom-nav.hidden { display: none; }
 
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      height: 100vh;
-      height: 100dvh;
-      background: rgba(26, 26, 26, 0.44);
-      z-index: 50;
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
+    .nav-item {
+      border: none;
+      background: transparent;
+      color: var(--text-sec);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 6px 4px;
+      border-radius: 999px;
+      transition: background-color 0.15s ease, color 0.15s ease;
     }
-    .modal-backdrop.open { display: flex; }
-    .sheet {
-      width: 100%;
-      max-width: 440px;
-      max-height: 88dvh;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      background: var(--bg-page);
-      border-radius: 22px 22px 0 0;
-      padding: 14px 16px calc(24px + env(safe-area-inset-bottom));
-      border-top: 1px solid var(--border);
+    .nav-item.active {
+      background: var(--tag-bg);
+      color: var(--text-main);
     }
 
     @media (min-width: 520px) {
       body { background: #E8E5DC; padding: 18px 0; }
       .app-shell {
-        height: calc(100vh - 36px);
+        min-height: calc(100vh - 36px);
         border: 1px solid var(--border);
         border-radius: 24px;
         box-shadow: 0 12px 36px rgba(26, 26, 26, 0.06);
       }
-      .top-bar {
-        padding-top: 14px;
-      }
-      .bottom-nav {
-        padding: 8px;
-      }
-      .sheet {
-        max-height: 88vh;
-        padding: 14px 16px 24px;
-      }
+      .top-bar { border-radius: 24px 24px 0 0; }
+      .bottom-nav { bottom: 28px; max-width: 396px; }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(26, 26, 26, 0.44);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .dialog-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 84vh;
+      overflow-y: auto;
+      background: var(--bg-page);
+      border-radius: 20px;
+      padding: 14px 16px 18px;
+      border: 1px solid var(--border);
+      box-shadow: 0 16px 40px rgba(26, 26, 26, 0.18);
     }
 
     .sheet-header {
@@ -345,9 +326,7 @@
       padding: 11px 12px;
       cursor: pointer;
     }
-    .grouped-ev-card:active {
-      background: #E9E6DD;
-    }
+    .grouped-ev-card:active { background: #E9E6DD; }
 
     .hazirlik-box { background: var(--secki-bg); color: var(--secki-text); border-radius: 14px; padding: 14px; margin: 10px 0; border: 1px solid rgba(122, 91, 31, 0.2); }
     .hazirlik-box h4 { font-size: 12.5px; font-weight: 600; margin: 0 0 8px; color: var(--secki-text); }
@@ -388,25 +367,16 @@
     <span id="toast-text"></span>
   </div>
 
-  <div class="app-shell">
-    <header class="top-bar">
-      <div>
-        <h1 class="brand-title">Pano</h1>
-        <p class="brand-sub">0–12 yaş için sanat, tasarım ve doğa seçkisi</p>
-      </div>
-      <button class="icon-btn" id="btn-account" aria-label="Hesap" title="Hesap ve Bağlantı">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="8" r="4"></circle>
-          <path d="M20 21a8 8 0 0 0-16 0"></path>
-        </svg>
-      </button>
-    </header>
+  <div class="app-shell" id="app-shell">
+    <header class="top-bar" id="top-bar"></header>
 
-    <main id="main-content"></main>
+    <main id="main-content">
+      <div class="empty-box">Yükleniyor...</div>
+    </main>
 
-    <nav class="bottom-nav" aria-label="Ana gezinme">
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Ana gezinme">
       <button class="nav-item active" data-tab="etkinlikler">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="4" width="18" height="18" rx="3"></rect>
           <line x1="16" y1="2" x2="16" y2="6"></line>
           <line x1="8" y1="2" x2="8" y2="6"></line>
@@ -415,14 +385,14 @@
         <span>Etkinlikler</span>
       </button>
       <button class="nav-item" data-tab="mekanlar">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"></circle>
           <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
         </svg>
         <span>Mekânlar</span>
       </button>
       <button class="nav-item" data-tab="ajandam">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
           <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
         </svg>
         <span>Ajandam</span>
@@ -431,10 +401,17 @@
   </div>
 
   <div class="modal-backdrop" id="modal-backdrop">
-    <div class="sheet" id="modal-sheet" role="dialog" aria-modal="true"></div>
+    <div class="dialog-card" id="modal-sheet" role="dialog" aria-modal="true"></div>
   </div>
 
   <script>
+    window.onerror = function (msg, src, line) {
+      var mc = document.getElementById('main-content');
+      if (mc) {
+        mc.innerHTML = '<div class="warn-box">Uygulama hatası (satır ' + line + '): ' + String(msg) + '</div>';
+      }
+    };
+
     (function loadInterFont() {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
@@ -457,6 +434,7 @@
 
     const state = {
       tab: 'etkinlikler',
+      detailStack: [],
       loading: false,
       error: null,
       rlsWarning: false,
@@ -546,13 +524,9 @@
         const key = trLower(ev.baslik).trim();
         if (!map.has(key)) {
           map.set(key, {
-            key,
-            baslik: ev.baslik,
-            sessions: [],
-            minYas: ev.min_yas,
-            maxYas: ev.max_yas,
-            hasOpen: false,
-            hasSoon: false,
+            key, baslik: ev.baslik, sessions: [],
+            minYas: ev.min_yas, maxYas: ev.max_yas,
+            hasOpen: false, hasSoon: false,
           });
         }
         const grp = map.get(key);
@@ -649,6 +623,8 @@
     const svgCalendar = () => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`;
     const svgExternal = () => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>`;
     const svgSearch = () => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>`;
+    const svgBack = () => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>`;
+    const svgUser = () => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg>`;
 
     let toastTimer = null;
     function showToast(text, greenBell = false) {
@@ -705,6 +681,33 @@
       }
     }
 
+    function openEventDetail(evId, replaceTop = false) {
+      const scrollY = window.scrollY || 0;
+      if (replaceTop && state.detailStack.length > 0) {
+        const prevScroll = state.detailStack[state.detailStack.length - 1].scrollY;
+        state.detailStack[state.detailStack.length - 1] = { type: 'event', id: evId, scrollY: prevScroll };
+      } else {
+        state.detailStack.push({ type: 'event', id: evId, scrollY });
+      }
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function openVenueDetail(srcId) {
+      state.venueShowAllEvents = false;
+      state.detailStack.push({ type: 'venue', id: srcId, scrollY: window.scrollY || 0 });
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function goBackDetail() {
+      const popped = state.detailStack.pop();
+      render();
+      if (popped && typeof popped.scrollY === 'number') {
+        requestAnimationFrame(() => window.scrollTo({ top: popped.scrollY, behavior: 'instant' }));
+      }
+    }
+
     function toggleSaveEvent(evId, e) {
       if (e) e.stopPropagation();
       const idx = state.savedEvents.indexOf(evId);
@@ -755,7 +758,7 @@
           <span class="sheet-kicker">Ücretsiz planda 1/1 hak dolu</span>
           <button class="icon-btn plain" onclick="closeModal()" aria-label="Kapat" style="font-size:20px;">&times;</button>
         </div>
-        <div class="detail-hero">
+        <div class="detail-hero" style="margin-bottom:0;">
           <h3 class="card-title" style="margin-bottom:8px;">Mevcut takibi değiştirmek ister misin?</h3>
           <p class="card-desc" style="margin-bottom:14px;">
             Şu an <strong>${esc(currentLabel)}</strong> takip ediliyor. Ücretsiz planda aynı anda 1 mekân/ekip ve 1 etkinlik takip edilebilir.
@@ -784,7 +787,7 @@
             <span class="sheet-kicker">Üyelik</span>
             <button class="icon-btn plain" onclick="closeModal()" aria-label="Kapat" style="font-size:20px;">&times;</button>
           </div>
-          <div class="detail-hero">
+          <div class="detail-hero" style="margin-bottom:0;">
             <h3 class="card-title" style="font-size:16.5px;margin-bottom:8px;">Tüm mekân, ekip ve etkinlikleri takip et</h3>
             <p class="card-desc" style="margin-bottom:14px;">Yalnızca seçtiğin yaşa uygun etkinlikler açıldığında bildirim gelir.</p>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
@@ -810,7 +813,7 @@
               <span class="sheet-kicker">Erken Erişim Dönemi</span>
               <button class="icon-btn plain" onclick="closeModal()" aria-label="Kapat" style="font-size:20px;">&times;</button>
             </div>
-            <div class="detail-hero">
+            <div class="detail-hero" style="margin-bottom:0;">
               <p class="card-desc" style="color:#1A1A1A;font-size:13.5px;line-height:1.6;">
                 Şu an erken erişim dönemindeyiz. Ödeme veya kart bilgisi almadan tüm mekân ve etkinlik takiplerini senin için açtık. Ücretli dönem başlamadan önce e-posta ile haber vereceğiz; onayın olmadan hiçbir ücretlendirme başlamaz.
               </p>
@@ -822,13 +825,129 @@
       renderOffer();
     }
 
-    function openEventDetail(evId) {
+    function openAccountSheet() {
+      openModal(`
+        <div class="sheet-header">
+          <span class="sheet-kicker">Hesap</span>
+          <button class="icon-btn plain" onclick="closeModal()" aria-label="Kapat" style="font-size:20px;">&times;</button>
+        </div>
+        <div class="detail-hero">
+          <h3 class="card-title" style="margin-bottom:6px;">Giriş yap</h3>
+          <p class="card-desc">Giriş kodu almak için e-posta adresinle devam et.</p>
+          <input class="text-input" id="login-email-input" type="email" placeholder="ornek@eposta.com" style="margin-bottom:10px;" />
+          <button class="primary-btn" id="btn-demo-login">Giriş Kodu Gönder</button>
+          <div style="margin-top:10px;text-align:center;"><button class="mini-link" id="btn-kvkk">KVKK Aydınlatma Metni</button></div>
+        </div>
+
+        <div class="detail-block" style="margin-top:0;">
+          <h4>Supabase Bağlantısı</h4>
+          <label class="field-label" for="cfg-url">Project URL</label>
+          <input class="text-input" id="cfg-url" type="text" value="${esc(state.config.url)}" placeholder="proje-id.supabase.co" />
+          <label class="field-label" for="cfg-key">Publishable Key</label>
+          <input class="text-input" id="cfg-key" type="password" value="${esc(state.config.key)}" placeholder="sb_publishable_... veya eyJ..." />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+            <button class="primary-btn" id="btn-save-cfg">Bağlan / Yenile</button>
+            <button class="secondary-btn" id="btn-clear-cfg">Temizle</button>
+          </div>
+        </div>
+      `);
+
+      document.getElementById('btn-demo-login').onclick = () => showToast('E-posta koduyla giriş bir sonraki aşamada bağlanacak.');
+      document.getElementById('btn-kvkk').onclick = () => showToast('KVKK Aydınlatma Metni canlı çıkış öncesinde eklenecek.');
+      document.getElementById('btn-save-cfg').onclick = () => {
+        state.config = { url: document.getElementById('cfg-url').value.trim(), key: document.getElementById('cfg-key').value.trim() };
+        saveJson(LS_CONFIG, state.config);
+        closeModal();
+        fetchSupabaseData();
+      };
+      document.getElementById('btn-clear-cfg').onclick = () => {
+        state.config = { url: '', key: '' }; state.sources = []; state.events = []; state.detailStack = [];
+        saveJson(LS_CONFIG, state.config);
+        closeModal();
+        render();
+      };
+    }
+
+    function openModal(html) {
+      const sheet = document.getElementById('modal-sheet');
+      sheet.innerHTML = html;
+      sheet.scrollTop = 0;
+      document.getElementById('modal-backdrop').classList.add('open');
+    }
+    function closeModal() { document.getElementById('modal-backdrop').classList.remove('open'); }
+
+    document.getElementById('modal-backdrop').addEventListener('click', (e) => { if (e.target.id === 'modal-backdrop') closeModal(); });
+    document.querySelectorAll('.nav-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.detailStack = [];
+        state.tab = btn.dataset.tab;
+        document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b === btn));
+        render();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      });
+    });
+
+    function renderTopBar() {
+      const topBar = document.getElementById('top-bar');
+      const currentDetail = state.detailStack.length > 0 ? state.detailStack[state.detailStack.length - 1] : null;
+
+      if (!currentDetail) {
+        topBar.innerHTML = `
+          <div>
+            <h1 class="brand-title">Pano</h1>
+            <p class="brand-sub">0–12 yaş için sanat, tasarım ve doğa seçkisi</p>
+          </div>
+          <button class="icon-btn" id="btn-account" aria-label="Hesap" title="Hesap ve Bağlantı">${svgUser()}</button>
+        `;
+        document.getElementById('btn-account').onclick = openAccountSheet;
+        return;
+      }
+
+      if (currentDetail.type === 'event') {
+        const ev = state.events.find((x) => x.id === currentDetail.id);
+        const isSaved = ev ? state.savedEvents.includes(ev.id) : false;
+        const isAlarm = ev ? state.alarms.eventId === ev.id : false;
+        topBar.innerHTML = `
+          <button class="back-btn" id="btn-detail-back">${svgBack()} <span>Geri</span></button>
+          <div style="display:flex;align-items:center;gap:4px;">
+            ${ev && ev.durum === 'yakinda' ? `<button class="icon-btn plain" id="top-alarm-btn" aria-label="Alarm kur">${svgBell(isAlarm, '#1A1A1A')}</button>` : ''}
+            ${ev ? `<button class="icon-btn plain" id="top-save-btn" aria-label="Listeme ekle">${svgBookmark(isSaved)}</button>` : ''}
+          </div>
+        `;
+        document.getElementById('btn-detail-back').onclick = goBackDetail;
+        if (ev) {
+          document.getElementById('top-save-btn').onclick = () => toggleSaveEvent(ev.id);
+          const ab = document.getElementById('top-alarm-btn');
+          if (ab) ab.onclick = () => requestAlarmToggle('event', ev.id);
+        }
+        return;
+      }
+
+      if (currentDetail.type === 'venue') {
+        const src = state.sourcesById[currentDetail.id];
+        const isSaved = src ? state.savedVenues.includes(src.id) : false;
+        const isAlarm = src ? state.alarms.sourceId === src.id : false;
+        topBar.innerHTML = `
+          <button class="back-btn" id="btn-detail-back">${svgBack()} <span>Geri</span></button>
+          <div style="display:flex;align-items:center;gap:4px;">
+            ${src && src.alarm_uygun ? `<button class="icon-btn plain" id="top-alarm-btn" aria-label="Mekân alarmı">${svgBell(isAlarm, '#1A1A1A')}</button>` : ''}
+            ${src ? `<button class="icon-btn plain" id="top-save-btn" aria-label="Listeme ekle">${svgBookmark(isSaved)}</button>` : ''}
+          </div>
+        `;
+        document.getElementById('btn-detail-back').onclick = goBackDetail;
+        if (src) {
+          document.getElementById('top-save-btn').onclick = () => toggleSaveVenue(src.id);
+          const ab = document.getElementById('top-alarm-btn');
+          if (ab) ab.onclick = () => requestAlarmToggle('source', src.id);
+        }
+      }
+    }
+
+    function renderEventDetailPage(evId) {
       const ev = state.events.find((x) => x.id === evId);
-      if (!ev) return;
+      if (!ev) return '<div class="empty-box">Etkinlik bulunamadı.</div>';
       const mekan = ev.mekan_id ? state.sourcesById[ev.mekan_id] : null;
       const orgLine = getEventOrganizerLine(ev);
-      const isSaved = state.savedEvents.includes(ev.id);
-      const isAlarm = state.alarms.eventId === ev.id;
 
       const sameWorkshops = state.events.filter(
         (x) => x.source_id === ev.source_id && trLower(x.baslik).trim() === trLower(ev.baslik).trim()
@@ -842,7 +961,6 @@
       const statusBadge = ev.durum === 'kayit_acik'
         ? '<span class="badge badge-acik">Kayıt Açık</span>'
         : (ev.durum === 'yakinda' ? '<span class="badge badge-yakinda">Yakında</span>' : '<span class="badge badge-neutral">Tükendi</span>');
-
       const langBadge = (ev.dil && ev.dil !== 'Türkçe') ? `<span class="tag-neutral">${esc(ev.dil)}</span>` : '';
       const priceHtml = ev.ucretsiz
         ? '<span class="tag-neutral">Ücretsiz</span>'
@@ -879,7 +997,7 @@
                 <button
                   class="filter-chip ${isCurrent ? 'active' : ''}"
                   style="font-size:12px;${isSold && !isCurrent ? 'opacity:0.55;' : ''}"
-                  onclick="openEventDetail('${esc(s.id)}')"
+                  onclick="openEventDetail('${esc(s.id)}', true)"
                 >${esc(formatShortDateTr(s.baslangic_zamani))}${isSold ? ' · Dolu' : ''}</button>
               `;
             }).join('')}
@@ -887,22 +1005,14 @@
         </div>
       ` : '';
 
-      openModal(`
-        <div class="sheet-header">
-          <div class="badge-group">
+      return `
+        <div class="detail-hero">
+          <div class="badge-group" style="margin-bottom:10px;">
             ${statusBadge}
             ${ev.haftanin_seckisi ? '<span class="badge badge-secki">Seçki</span>' : ''}
           </div>
-          <div style="display:flex;align-items:center;gap:4px;">
-            <button class="icon-btn plain" id="detail-save-btn" aria-label="Listeme ekle">${svgBookmark(isSaved)}</button>
-            ${ev.durum === 'yakinda' ? `<button class="icon-btn plain" id="detail-alarm-btn" aria-label="Alarm kur">${svgBell(isAlarm, '#1A1A1A')}</button>` : ''}
-            <button class="icon-btn plain" onclick="closeModal()" aria-label="Kapat" style="font-size:20px;">&times;</button>
-          </div>
-        </div>
-
-        <div class="detail-hero">
           <div class="source-line">${esc(orgLine)}</div>
-          <h2 class="card-title" style="font-size:17px;margin-bottom:8px;">${esc(ev.baslik)}</h2>
+          <h2 class="card-title" style="font-size:17.5px;margin-bottom:8px;">${esc(ev.baslik)}</h2>
           <div class="card-datetime">${svgCalendar()} <span>${esc(formatDateTr(ev.baslangic_zamani))}</span></div>
 
           <div class="meta-row" style="margin-bottom:12px;">
@@ -933,25 +1043,12 @@
         ${showOtopark ? `<div class="detail-block"><h4>Otopark & Ulaşım</h4><p>${esc(otopark)}</p></div>` : ''}
         ${showZiyaret ? `<div class="detail-block"><h4>Ziyaret Notları</h4><p>${esc(ziyaret)}</p></div>` : ''}
         ${!showOtopark && !showZiyaret ? `<div class="detail-block"><h4>Konum Notu</h4><p>Bu etkinlik sabit mekân listesi dışındaki bir alanda gerçekleşir; kesin adres için kayıt sayfası ve harita bağlantısını kontrol edin.</p></div>` : ''}
-      `);
-
-      document.getElementById('detail-save-btn').onclick = () => { toggleSaveEvent(ev.id); openEventDetail(ev.id); };
-      const alarmBtn = document.getElementById('detail-alarm-btn');
-      if (alarmBtn) alarmBtn.onclick = () => requestAlarmToggle('event', ev.id);
-      document.getElementById('btn-toggle-cal').onclick = () => {
-        const menu = document.getElementById('cal-menu');
-        menu.style.display = menu.style.display === 'none' ? 'grid' : 'none';
-      };
-      document.getElementById('btn-apple-cal').onclick = () => downloadAppleCalendar(ev);
+      `;
     }
 
-    function openVenueDetail(srcId, resetExpand = true) {
+    function renderVenueDetailPage(srcId) {
       const src = state.sourcesById[srcId];
-      if (!src) return;
-      if (resetExpand) state.venueShowAllEvents = false;
-
-      const isSaved = state.savedVenues.includes(src.id);
-      const isAlarm = state.alarms.sourceId === src.id;
+      if (!src) return '<div class="empty-box">Mekân bulunamadı.</div>';
       const groupedWorkshops = getGroupedVenueEvents(src.id);
       const visibleWorkshops = state.venueShowAllEvents ? groupedWorkshops : groupedWorkshops.slice(0, 6);
       const isSabit = src.tur === 'Sabit Mekân';
@@ -969,18 +1066,10 @@
         ? `${displayCategory(src.alt_kategori)} · ${src.semt}`
         : `${src.semt} · ${src.yaka}`;
 
-      openModal(`
-        <div class="sheet-header">
-          <span class="sheet-kicker">${esc(kickerText)}</span>
-          <div style="display:flex;align-items:center;gap:4px;">
-            <button class="icon-btn plain" id="venue-save-btn" aria-label="Listeme ekle">${svgBookmark(isSaved)}</button>
-            ${src.alarm_uygun ? `<button class="icon-btn plain" id="venue-alarm-btn" aria-label="Alarm kur">${svgBell(isAlarm, '#1A1A1A')}</button>` : ''}
-            <button class="icon-btn plain" onclick="closeModal()" aria-label="Kapat" style="font-size:20px;">&times;</button>
-          </div>
-        </div>
-
+      return `
         <div class="detail-hero">
-          <h2 class="card-title" style="font-size:17px;margin-bottom:8px;">${esc(src.kaynak_adi)}</h2>
+          <div class="source-line" style="margin-bottom:4px;">${esc(kickerText)}</div>
+          <h2 class="card-title" style="font-size:17.5px;margin-bottom:8px;">${esc(src.kaynak_adi)}</h2>
           ${src.kart_durum_satiri ? `<div class="card-status-wrap"><span class="card-status-strip">${esc(src.kart_durum_satiri)}</span></div>` : ''}
           <p class="card-desc" style="color:#1A1A1A;font-size:13.5px;margin-bottom:${tags.length ? '10px' : '0'};">${esc(src.aciklama)}</p>
           ${tags.length ? `<div class="meta-row">${tags.map((t) => `<span class="tag-neutral">${esc(t)}</span>`).join('')}</div>` : ''}
@@ -1022,84 +1111,8 @@
             ` : ''}
           </div>
         ` : ''}
-      `);
-
-      document.getElementById('venue-save-btn').onclick = () => { toggleSaveVenue(src.id); openVenueDetail(src.id, false); };
-      const vAlarm = document.getElementById('venue-alarm-btn');
-      if (vAlarm) vAlarm.onclick = () => requestAlarmToggle('source', src.id);
-      const btnMore = document.getElementById('btn-show-all-venue-evs');
-      if (btnMore) {
-        btnMore.onclick = () => {
-          state.venueShowAllEvents = true;
-          openVenueDetail(src.id, false);
-        };
-      }
+      `;
     }
-
-    function openAccountSheet() {
-      openModal(`
-        <div class="sheet-header">
-          <span class="sheet-kicker">Hesap</span>
-          <button class="icon-btn plain" onclick="closeModal()" aria-label="Kapat" style="font-size:20px;">&times;</button>
-        </div>
-        <div class="detail-hero">
-          <h3 class="card-title" style="margin-bottom:6px;">Giriş yap</h3>
-          <p class="card-desc">Giriş kodu almak için e-posta adresinle devam et.</p>
-          <input class="text-input" id="login-email-input" type="email" placeholder="ornek@eposta.com" style="margin-bottom:10px;" />
-          <button class="primary-btn" id="btn-demo-login">Giriş Kodu Gönder</button>
-          <div style="margin-top:10px;text-align:center;"><button class="mini-link" id="btn-kvkk">KVKK Aydınlatma Metni</button></div>
-        </div>
-
-        <div class="detail-block">
-          <h4>Supabase Bağlantısı</h4>
-          <label class="field-label" for="cfg-url">Project URL</label>
-          <input class="text-input" id="cfg-url" type="text" value="${esc(state.config.url)}" placeholder="proje-id.supabase.co" />
-          <label class="field-label" for="cfg-key">Publishable Key</label>
-          <input class="text-input" id="cfg-key" type="password" value="${esc(state.config.key)}" placeholder="sb_publishable_... veya eyJ..." />
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
-            <button class="primary-btn" id="btn-save-cfg">Bağlan / Yenile</button>
-            <button class="secondary-btn" id="btn-clear-cfg">Temizle</button>
-          </div>
-        </div>
-      `);
-
-      document.getElementById('btn-demo-login').onclick = () => showToast('E-posta koduyla giriş bir sonraki aşamada bağlanacak.');
-      document.getElementById('btn-kvkk').onclick = () => showToast('KVKK Aydınlatma Metni canlı çıkış öncesinde eklenecek.');
-      document.getElementById('btn-save-cfg').onclick = () => {
-        state.config = { url: document.getElementById('cfg-url').value.trim(), key: document.getElementById('cfg-key').value.trim() };
-        saveJson(LS_CONFIG, state.config);
-        closeModal();
-        fetchSupabaseData();
-      };
-      document.getElementById('btn-clear-cfg').onclick = () => {
-        state.config = { url: '', key: '' }; state.sources = []; state.events = [];
-        saveJson(LS_CONFIG, state.config);
-        closeModal();
-        render();
-      };
-    }
-
-    function openModal(html) {
-      const sheet = document.getElementById('modal-sheet');
-      sheet.innerHTML = html;
-      sheet.scrollTop = 0;
-      document.getElementById('modal-backdrop').classList.add('open');
-    }
-    function closeModal() {
-      document.getElementById('modal-backdrop').classList.remove('open');
-    }
-
-    document.getElementById('modal-backdrop').addEventListener('click', (e) => { if (e.target.id === 'modal-backdrop') closeModal(); });
-    document.getElementById('btn-account').addEventListener('click', openAccountSheet);
-    document.querySelectorAll('.nav-item').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.tab = btn.dataset.tab;
-        document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b === btn));
-        render();
-        const mc = document.getElementById('main-content');
-        if (mc) mc.scrollTop = 0;
-      });
-    });
 
     function renderEventCard(ev, options = {}) {
       const { hideAlarm = false } = options;
@@ -1339,6 +1352,23 @@
         saveJson(LS_CONFIG, state.config);
         fetchSupabaseData();
       });
+
+      on('btn-toggle-cal', () => {
+        const menu = document.getElementById('cal-menu');
+        if (menu) menu.style.display = menu.style.display === 'none' ? 'grid' : 'none';
+      });
+      const currentDetail = state.detailStack.length > 0 ? state.detailStack[state.detailStack.length - 1] : null;
+      if (currentDetail && currentDetail.type === 'event') {
+        const ev = state.events.find((x) => x.id === currentDetail.id);
+        if (ev) on('btn-apple-cal', () => downloadAppleCalendar(ev));
+      }
+      if (currentDetail && currentDetail.type === 'venue') {
+        on('btn-show-all-venue-evs', () => {
+          state.venueShowAllEvents = true;
+          render();
+        });
+      }
+
       document.querySelectorAll('[data-age]').forEach((b) => { b.onclick = () => { state.ageBand = b.dataset.age; render(); }; });
       on('f-weekend', () => { state.weekendOnly = !state.weekendOnly; render(); });
       on('f-acik', () => { state.statusFilter = state.statusFilter === 'kayit_acik' ? null : 'kayit_acik'; render(); });
@@ -1370,4 +1400,62 @@
       on('vf-mon', () => { state.mondayOpen = !state.mondayOpen; render(); });
       on('vf-avrupa', () => { state.venueYaka = state.venueYaka === 'Avrupa' ? null : 'Avrupa'; render(); });
       on('vf-anadolu', () => { state.venueYaka = state.venueYaka === 'Anadolu' ? null : 'Anadolu'; render(); });
-      document.querySelectorAll('[data-vcat]').forEach((b) => { b
+      document.querySelectorAll('[data-vcat]').forEach((b) => { b.onclick = () => { state.venueCategory = state.venueCategory === b.dataset.vcat ? null : b.dataset.vcat; render(); }; });
+      on('btn-reset-vfilters', () => { state.mondayOpen = false; state.venueYaka = null; state.venueCategory = null; state.venueQuery = ''; render(); });
+
+      on('seg-listem', () => { state.ajandaSub = 'listem'; render(); });
+      on('seg-alarmlar', () => { state.ajandaSub = 'alarmlar'; render(); });
+      document.querySelectorAll('[data-alarm-age]').forEach((b) => {
+        b.onclick = () => {
+          const age = Number(b.dataset.alarmAge);
+          const idx = state.alarms.ages.indexOf(age);
+          if (idx >= 0) { if (state.alarms.ages.length > 1) state.alarms.ages.splice(idx, 1); }
+          else { state.alarms.ages.push(age); state.alarms.ages.sort((a, c) => a - c); }
+          saveJson(LS_ALARMS, state.alarms);
+          render();
+        };
+      });
+      on('btn-clear-src-alarm', () => { state.alarms.sourceId = null; saveJson(LS_ALARMS, state.alarms); showToast('Mekân takibi kapatıldı.'); render(); });
+      on('btn-clear-ev-alarm', () => { state.alarms.eventId = null; saveJson(LS_ALARMS, state.alarms); showToast('Etkinlik takibi kapatıldı.'); render(); });
+      on('btn-open-offer-from-alarms', openMembershipSheet);
+    }
+
+    function render() {
+      const shell = document.getElementById('app-shell');
+      const main = document.getElementById('main-content');
+      const nav = document.getElementById('bottom-nav');
+      const currentDetail = state.detailStack.length > 0 ? state.detailStack[state.detailStack.length - 1] : null;
+
+      renderTopBar();
+      shell.classList.toggle('in-detail', Boolean(currentDetail));
+      nav.classList.toggle('hidden', Boolean(currentDetail));
+
+      if (!state.config.url || !state.config.key) { main.innerHTML = renderSetupScreen(); bindEvents(); return; }
+      let banners = '';
+      if (state.loading) banners += '<div class="empty-box" style="margin-bottom:12px;">Veriler Supabase üzerinden yükleniyor...</div>';
+      if (state.error) banners += `<div class="warn-box">Bağlantı hatası: ${esc(state.error)}<br><br><button class="mini-link" style="color:#B54834;" onclick="openAccountSheet()">Bağlantı ayarlarını kontrol et</button></div>`;
+      if (state.rlsWarning) banners += '<div class="warn-box">Bağlantı başarılı ancak 0 satır döndü. Supabase üzerinde <strong>sources</strong> ve <strong>events</strong> tabloları için herkese açık okuma (SELECT) kuralını çalıştırdığından emin ol.</div>';
+
+      let body = '';
+      if (!state.loading) {
+        if (currentDetail) {
+          body = currentDetail.type === 'event'
+            ? renderEventDetailPage(currentDetail.id)
+            : renderVenueDetailPage(currentDetail.id);
+        } else if (state.tab === 'etkinlikler') {
+          body = renderEtkinlikler();
+        } else if (state.tab === 'mekanlar') {
+          body = renderMekanlar();
+        } else {
+          body = renderAjandam();
+        }
+      }
+      main.innerHTML = banners + body;
+      bindEvents();
+    }
+
+    if (state.config.url && state.config.key) fetchSupabaseData();
+    else render();
+  </script>
+</body>
+</html>
