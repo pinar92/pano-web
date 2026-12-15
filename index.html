@@ -47,18 +47,6 @@
       padding-bottom: 78px;
     }
 
-    @media (min-width: 520px) {
-      body { background: #E8E5DC; padding: 18px 0; }
-      .app-shell {
-        min-height: calc(100vh - 36px);
-        border: 1px solid var(--border);
-        border-radius: 24px;
-        overflow: hidden;
-        box-shadow: 0 12px 36px rgba(26, 26, 26, 0.06);
-      }
-      .bottom-nav { position: sticky !important; bottom: 0; }
-    }
-
     .top-bar {
       position: sticky;
       top: 0;
@@ -164,13 +152,41 @@
     .segment-btn.active { background: var(--bg-card); color: var(--text-main); box-shadow: 0 1px 2px rgba(26, 26, 26, 0.06); }
 
     .bottom-nav {
-      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
-      width: 100%; max-width: 440px; background: var(--bg-card); border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(3, 1fr);
-      padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); z-index: 30;
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+      z-index: 30;
     }
     .nav-item { border: none; background: transparent; color: var(--text-sec); display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 500; cursor: pointer; padding: 4px 0; }
     .nav-item.active { color: var(--text-main); }
+
+    @media (min-width: 520px) {
+      body { background: #E8E5DC; padding: 18px 0; }
+      .app-shell {
+        min-height: calc(100vh - 36px);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        overflow: hidden;
+        box-shadow: 0 12px 36px rgba(26, 26, 26, 0.06);
+        padding-bottom: 0;
+      }
+      .bottom-nav {
+        position: sticky;
+        bottom: 0;
+        left: auto;
+        transform: none;
+        width: 100%;
+        max-width: none;
+      }
+    }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(26, 26, 26, 0.42); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
     .modal-backdrop.open { display: flex; }
