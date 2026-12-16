@@ -705,6 +705,14 @@
         </div>
 
         <div id="e-secki-box" class="hidden" style="background:var(--secki-soft);padding:12px;border-radius:10px;margin:10px 0;">
+          <div class="ai-box" style="background:#fff;margin-bottom:12px;">
+            <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+              <span class="hint" style="margin:0;">Etkinliğe ve yaş grubuna göre taslak öner:</span>
+              <button type="button" class="btn btn-sm" id="btn-secki-ai">Gemini ile Soru &amp; Kitap Öner</button>
+            </div>
+            <div class="hint" style="margin-top:6px;">Not: Yapay zekâ kitap adı veya yazarını yanlış eşleştirebilir; kaydetmeden önce mutlaka doğrulayın.</div>
+            <div id="secki-ai-status" class="ai-status hidden"></div>
+          </div>
           <div class="field">
             <label for="e-secki-hafta">Seçki Hafta Başlangıcı (Pazartesi)</label>
             <input type="date" id="e-secki-hafta" />
@@ -726,6 +734,9 @@
               <label for="e-kitap-yazar">Kitap Yazarı</label>
               <input type="text" id="e-kitap-yazar" />
             </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button type="button" class="btn btn-sm" id="btn-verify-book">Kitabı Arama ile Doğrula</button>
           </div>
         </div>
 
@@ -771,6 +782,20 @@
         "   - YASAKLAR: Tarih, saat, ücret, yaş aralığı, semt ve otopark bilgisini açıklamada tekrarlama. Broşür sıfatları kullanma. Metinde olmayan bilgiyi uydurma.",
         "3. \"dil\": \"Türkçe\", \"İngilizce\" veya \"İngilizce / Türkçe\".",
         "Yalnızca geçerli JSON döndür: {\"baslik\": \"...\", \"aciklama\": \"...\", \"dil\": \"...\"}"
+      ].join("\n");
+
+
+      const SECKI_PROMPT = [
+        "Sen 0-12 yaş çocuk etkinlikleri platformu Pano'nun editörüsün.",
+        "Verilen etkinliğin başlığı, açıklaması ve yaş aralığına göre 'Bu Haftanın Seçkisi' hazırlık notu taslağı üret.",
+        "SADECE tek bir geçerli JSON nesnesi döndür:",
+        "1. \"soru_1\": Etkinliğe gitmeden önce ebeveynin çocuğa sorabileceği, evet/hayır ile geçiştirilemeyecek, merak uyandıran, kısa ve sade 1. sohbet sorusu (en fazla 110 karakter).",
+        "2. \"soru_2\": Etkinliğin teması veya malzemesiyle bağlantılı, gözlem veya hayal gücü tetikleyen 2. sohbet sorusu (en fazla 110 karakter).",
+        "   - Klişe ve soğuk sorulardan kaçın ('Sence neler göreceksin?', 'Heyecanlı mısın?' gibi sorular YASAK).",
+        "   - Çocuğun verilen yaş aralığına (min_yas - max_yas) uygun bir dil kullan.",
+        "3. \"kitap_adi\" ve \"kitap_yazar\": Bu yaş aralığına ve temaya uygun, gerçek ve Türkiye'de bilinen bir çocuk kitabı ile gerçek yazarı.",
+        "   - Gerçekliğinden ve yazarından %100 emin değilsen uydurma; ikisini de boş string (\"\") döndür.",
+        "JSON formatı: {\"soru_1\": \"...\", \"soru_2\": \"...\", \"kitap_adi\": \"...\", \"kitap_yazar\": \"...\"}"
       ].join("\n");
 
       const LS = {
@@ -1034,6 +1059,72 @@
         throw new Error(errors.join(" | ") || "Gemini yanıt vermedi.");
       }
 
+
+      async function callGeminiSecki(baslik, aciklama, minYas, maxYas, dil, onStep) {
+        if (!state.gemini) {
+          throw new Error("Gemini API anahtarı kayıtlı değil. Sağ üstteki Ayarlar bölümünden ekleyin.");
+        }
+        const userText = [
+          "Etkinlik Başlığı: " + (baslik || ""),
+          "Etkinlik Açıklaması: " + (aciklama || ""),
+          "Yaş Aralığı: " + minYas + "-" + maxYas + " yaş",
+          "Dil: " + (dil || "Türkçe")
+        ].join("\n");
+
+        const errors = [];
+        for (let i = 0; i < GEMINI_MODELS.length; i++) {
+          const model = GEMINI_MODELS[i];
+          if (onStep) onStep(`Gemini deneniyor (${i + 1}/${GEMINI_MODELS.length}: ${model})...`);
+          try {
+            const endpoint = "https" + "://generativelanguage.googleapis.com/v1beta/models/"
+              + model + ":generateContent?key=" + encodeURIComponent(state.gemini);
+            const res = await fetchWithTimeout(endpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: SECKI_PROMPT }] },
+                contents: [{ role: "user", parts: [{ text: userText }] }],
+                generationConfig: {
+                  responseMimeType: "application/json",
+                  maxOutputTokens: 1024
+                }
+              })
+            }, 18000);
+
+            if (!res.ok) {
+              const errData = await res.json().catch(() => ({}));
+              const errMsg = (errData.error && errData.error.message) || ("HTTP " + res.status);
+              errors.push(`${model}: ${errMsg}`);
+              if (res.status === 400 || res.status === 403) {
+                throw new Error("API anahtarı reddedildi: " + errMsg);
+              }
+              continue;
+            }
+            const data = await res.json();
+            const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+            let raw = parts.filter((p) => !p.thought && p.text).map((p) => p.text).join("\n").trim();
+            if (raw.startsWith("```")) {
+              raw = raw.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+            }
+            const parsed = JSON.parse(raw);
+            const obj = Array.isArray(parsed) ? parsed[0] : parsed;
+            if (obj && (obj.soru_1 || obj.soru_2)) {
+              return {
+                soru_1: String(obj.soru_1 || "").trim(),
+                soru_2: String(obj.soru_2 || "").trim(),
+                kitap_adi: String(obj.kitap_adi || "").trim(),
+                kitap_yazar: String(obj.kitap_yazar || "").trim()
+              };
+            }
+            errors.push(`${model}: Eksik JSON yanıtı`);
+          } catch (e) {
+            if (String(e.message || "").startsWith("API anahtarı reddedildi")) throw e;
+            errors.push(`${model}: ${e.message || String(e)}`);
+          }
+        }
+        throw new Error(errors.join(" | ") || "Gemini yanıt vermedi.");
+      }
+
       async function loadData() {
         const nowIso = new Date(Date.now() - 12 * 3600 * 1000).toISOString();
         const [sources, events] = await Promise.all([
@@ -1200,6 +1291,7 @@
         if (!ev) return;
         state.editingEvent = ev;
         setAiStatus("e-ai-status", "", "");
+        setAiStatus("secki-ai-status", "", "");
         $("e-id").value = ev.id;
         $("e-baslik").value = ev.baslik || "";
         $("e-aciklama").value = ev.aciklama || "";
@@ -1423,6 +1515,54 @@
           btn.disabled = false;
           btn.textContent = "Gemini ile v1.1 Yeniden Özetle";
         }
+      });
+
+
+      $("btn-secki-ai").addEventListener("click", async () => {
+        const baslik = $("e-baslik").value.trim();
+        const aciklama = $("e-aciklama").value.trim();
+        if (!baslik && !aciklama) {
+          setAiStatus("secki-ai-status", "Önce etkinlik başlığı ve açıklaması dolu olmalıdır.", "error");
+          return;
+        }
+        const btn = $("btn-secki-ai");
+        btn.disabled = true;
+        btn.textContent = "Öneriliyor...";
+        setAiStatus("secki-ai-status", "Gemini bağlantısı kuruluyor...", "");
+        try {
+          const out = await callGeminiSecki(
+            baslik,
+            aciklama,
+            $("e-min-yas").value || 0,
+            $("e-max-yas").value || 12,
+            $("e-dil").value,
+            (step) => setAiStatus("secki-ai-status", step, "")
+          );
+          if (out.soru_1) $("e-soru1").value = out.soru_1;
+          if (out.soru_2) $("e-soru2").value = out.soru_2;
+          if (out.kitap_adi) $("e-kitap-adi").value = out.kitap_adi;
+          if (out.kitap_yazar) $("e-kitap-yazar").value = out.kitap_yazar;
+          setAiStatus(
+            "secki-ai-status",
+            out.kitap_adi
+              ? "Taslak dolduruldu. Soruları kendi diline göre gözden geçir, kitabı doğrulamadan kaydetme."
+              : "Sorular dolduruldu; güvenilir kitap eşleşmesi bulunamadı, elle ekleyebilirsiniz.",
+            "ok"
+          );
+        } catch (err) {
+          setAiStatus("secki-ai-status", "Öneri alınamadı: " + err.message, "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Gemini ile Soru & Kitap Öner";
+        }
+      });
+
+      $("btn-verify-book").addEventListener("click", () => {
+        const ad = $("e-kitap-adi").value.trim();
+        const yazar = $("e-kitap-yazar").value.trim();
+        if (!ad && !yazar) return toast("Önce kitap adı veya yazarı girin.");
+        const q = encodeURIComponent([ad, yazar, "çocuk kitabı"].filter(Boolean).join(" "));
+        window.open("https" + "://www.google.com/search?q=" + q, "_blank", "noopener");
       });
 
       $("manual-form").addEventListener("submit", async (e) => {
