@@ -8,9 +8,28 @@
   <meta name="apple-mobile-web-app-title" content="Pano" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <link rel="stylesheet" href="./style.css?v=1" />
+  <style>
+    html, body { margin: 0; padding: 0; background: #F3F1EB; }
+    body.booting { opacity: 0; }
+  </style>
+  <script>
+    (function () {
+      var v = Date.now();
+      var css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = './style.css?v=' + v;
+      function reveal() {
+        if (document.body) document.body.classList.remove('booting');
+      }
+      css.onload = reveal;
+      css.onerror = reveal;
+      document.head.appendChild(css);
+      window.__PANO_V = v;
+      setTimeout(reveal, 1200);
+    })();
+  </script>
 </head>
-<body>
+<body class="booting">
   <div class="toast" id="toast">
     <span id="toast-icon"></span>
     <span id="toast-text"></span>
@@ -49,6 +68,12 @@
     </nav>
   </div>
 
-  <script src="./app.js?v=1"></script>
+  <script>
+    (function () {
+      var s = document.createElement('script');
+      s.src = './app.js?v=' + (window.__PANO_V || Date.now());
+      document.body.appendChild(s);
+    })();
+  </script>
 </body>
 </html>
