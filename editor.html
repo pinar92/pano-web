@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Pano Editör</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Pano Editör" />
+  <style>
+    :root {
+      --bg: #F3F1EB;
+      --surface: #FFFFFF;
+      --surface-soft: #F9F8F4;
+      --border: #E2DFD7;
+      --text: #1E1D1A;
+      --muted: #6B6860;
+      --accent: #2D5A3C;
+      --accent-soft: #E9F1EC;
+      --warn: #A65D1E;
+      --warn-soft: #FDF3E7;
+      --danger: #A62B2B;
+      --danger-soft: #FCECEC;
+      --secki: #7A4B2A;
+      --secki-soft: #F7EFE9;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px 14px 90px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .brand {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 13px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-warn {
+      background: var(--warn-soft);
+      border-color: #E8C9A6;
+      color: var(--warn);
+    }
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: #EBC2C2;
+      color: var(--danger);
+    }
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+    .btn-full { width: 100%; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 5px;
+      margin-bottom: 14px;
+      position: sticky;
+      top: 8px;
+      z-index: 20;
+    }
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 6px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .tab-btn.active {
+      background: var(--text);
+      color: #fff;
+    }
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--warn);
+      color: #fff;
+    }
+    .pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--muted);
+    }
+    .pill-live { background: var(--accent-soft); border-color: #C3DEC9; color: var(--accent); }
+    .pill-draft { background: var(--warn-soft); border-color: #E8C9A6; color: var(--warn); }
+    .pill-secki { background: var(--secki-soft); border-color: #DFC7B5; color: var(--secki); }
+    .field {
+      margin-bottom: 12px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    input[type="text"],
+    input[type="url"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    input[type="date"],
+    input[type="datetime-local"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+      font-size: 15px;
+    }
+    textarea { min-height: 78px; resize: vertical; }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 520px) {
+      .row-2, .row-3 { grid-template-columns: 1fr; }
+    }
+    .counter {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      float: right;
+    }
+    .counter.over { color: var(--danger); }
+    .subbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .seg {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .seg button.active {
+      background: var(--surface-soft);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .event-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      margin-bottom: 10px;
+    }
+    .event-item.is-draft {
+      border-left: 4px solid var(--warn);
+    }
+    .event-item.is-secki {
+      border-left: 4px solid var(--secki);
+    }
+    .event-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .event-title {
+      font-weight: 600;
+      font-size: 15px;
+      margin: 0;
+    }
+    .event-meta {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .event-desc {
+      font-size: 13.5px;
+      color: var(--text);
+      margin: 0 0 10px;
+    }
+    .event-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .ai-box {
+      background: var(--surface-soft);
+      border: 1px dashed #C7C2B6;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0;
+    }
+    .check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+    .check-row label {
+      margin: 0;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      background: var(--text);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      z-index: 999;
+      display: none;
+      max-width: 92vw;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+    }
+    .toast.show { display: block; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 19, 16, 0.45);
+      z-index: 100;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--bg);
+      width: 100%;
+      max-width: 720px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 16px 16px 0 0;
+      padding: 16px 16px 28px;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .modal-head h2 {
+      margin: 0;
+      font-size: 17px;
+    }
+    .hidden { display: none !important; }
+    .notice {
+      background: var(--warn-soft);
+      border: 1px solid #E8C9A6;
+      color: var(--warn);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">Pano Editör</div>
+      <div class="header-actions hidden" id="auth-controls">
+        <button class="btn btn-sm" id="btn-refresh">Yenile</button>
+        <button class="btn btn-sm" id="btn-settings">Ayarlar</button>
+        <button class="btn btn-sm" id="btn-logout">Çıkış</button>
+      </div>
+    </header>
+
+    <!-- LOGIN / SETUP VIEW -->
+    <section id="view-login" class="card">
+      <h2 style="margin:0 0 6px;font-size:17px;">Yönetici Girişi</h2>
+      <p class="hint" style="margin:0 0 14px;">
+        Bağlantı bilgileri ve Gemini anahtarı yalnızca bu cihazın tarayıcısında saklanır; kod içine yazılmaz.
+      </p>
+
+      <div id="setup-fields">
+        <div class="field">
+          <label for="cfg-url">Supabase Project URL</label>
+          <input type="url" id="cfg-url" placeholder="https://xxxx.supabase.co" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="cfg-key">Supabase Publishable (anon) Key</label>
+          <input type="text" id="cfg-key" placeholder="sb_publishable_..." autocomplete="off" />
+          <div class="hint">Gizli (secret) anahtar girmeyin.</div>
+        </div>
+        <div class="field">
+          <label for="cfg-gemini">Gemini API Anahtarı (İsteğe bağlı — v1.1 özet düğmesi için)</label>
+          <input type="password" id="cfg-gemini" placeholder="AIza..." autocomplete="off" />
+        </div>
+      </div>
+
+      <hr style="border:0;border-top:1px solid var(--border);margin:14px 0;" />
+
+      <form id="login-form">
+        <div class="field">
+          <label for="login-email">Yönetici E-posta</label>
+          <input type="email" id="login-email" required autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="login-pass">Şifre</label>
+          <input type="password" id="login-pass" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="btn-login">Giriş Yap</button>
+      </form>
+    </section>
+
+    <!-- MAIN APP VIEW -->
+    <section id="view-app" class="hidden">
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="onay">
+          Onay &amp; Düzeltme <span class="badge hidden" id="draft-badge">0</span>
+        </button>
+        <button class="tab-btn" data-tab="manuel">Manuel Ekle</button>
+        <button class="tab-btn" data-tab="secki">Seçki</button>
+      </nav>
+
+      <!-- TAB 1: ONAY & DUZELTME -->
+      <div id="tab-onay">
+        <div class="subbar">
+          <div class="seg">
+            <button class="active" data-filter="taslak">Onay Bekleyenler</button>
+            <button data-filter="yayinda">Yayındakiler</button>
+            <button data-filter="tumu">Tümü</button>
+          </div>
+          <input type="text" id="search-events" placeholder="Başlık veya kaynak ara..." style="max-width:240px;padding:7px 10px;font-size:13.5px;" />
+        </div>
+        <div id="events-list"></div>
+      </div>
+
+      <!-- TAB 2: MANUEL EKLE -->
+      <div id="tab-manuel" class="hidden">
+        <div class="card">
+          <div class="field">
+            <label for="m-source">Manuel Kaynak Seç (9 Kaynak)</label>
+            <select id="m-source"></select>
+            <div class="hint" id="m-source-info">Sabit mekânlarda konum alanları otomatik dolar.</div>
+          </div>
+
+          <div class="ai-box">
+            <label for="m-raw">Ham Duyuru Metni (Yapıştır &rarr; v1.1 Özet Üret)</label>
+            <textarea id="m-raw" placeholder="Duyuru veya sosyal medya metnini buraya yapıştırın..."></textarea>
+            <div style="margin-top:8px;display:flex;gap:8px;align-items:center;justify-content:space-between;">
+              <button type="button" class="btn btn-sm" id="btn-m-ai">Gemini ile v1.1 Özet Üret</button>
+              <span class="hint" style="margin:0;">Başlık, açıklama ve dili doldurur.</span>
+            </div>
+          </div>
+
+          <form id="manual-form">
+            <div class="field">
+              <label for="m-baslik">Başlık</label>
+              <input type="text" id="m-baslik" required placeholder="Kısa, temiz etkinlik adı" />
+            </div>
+
+            <div class="field">
+              <label for="m-aciklama">
+                Açıklama (v1.1 geniş zaman)
+                <span class="counter" id="m-counter">0 / 190</span>
+              </label>
+              <textarea id="m-aciklama" required placeholder="Çocuğun somut olarak ne yaptığı..."></textarea>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label for="m-zaman">Tarih ve Saat (Yerel Saat)</label>
+                <input type="datetime-local" id="m-zaman" required />
+              </div>
+              <div class="field">
+                <label for="m-durum">Durum</label>
+                <select id="m-durum">
+                  <option value="kayit_acik">Kayıt Açık</option>
+                  <option value="yakinda">Yakında</option>
+                  <option value="tukendi">Tükendi</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row-3">
+              <div class="field">
+                <label for="m-min-yas">En Küçük Yaş</label>
+                <input type="number" id="m-min-yas" min="0" max="12" value="4" required />
+              </div>
+              <div class="field">
+                <label for="m-max-yas">En Büyük Yaş</label>
+                <input type="number" id="m-max-yas" min="0" max="12" value="8" required />
+              </div>
+              <div class="field">
+                <label for="m-dil">Dil</label>
+                <select id="m-dil">
+                  <option value="Türkçe">Türkçe</option>
+                  <option value="İngilizce">İngilizce</option>
+                  <option value="İngilizce / Türkçe">İngilizce / Türkçe</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label for="m-ucret">Ücret Metni</label>
+                <input type="text" id="m-ucret" placeholder="Ücretsiz veya 350 TL (belirsizse boş)" />
+              </div>
+              <div class="field">
+                <label for="m-url">Kayıt / Duyuru Bağlantısı</label>
+                <input type="url" id="m-url" placeholder="https://..." />
+              </div>
+            </div>
+
+            <div id="m-ext-location" class="hidden" style="border-top:1px solid var(--border);padding-top:12px;margin-top:8px;">
+              <div class="notice">Bu kaynak çoklu mekânlı veya dış mekân seçimine açık. Etkinlik yerini aşağıda belirtin.</div>
+              <div class="field">
+                <label for="m-mekan-override">Etkinlik Mekânı Adı</label>
+                <input type="text" id="m-mekan-override" placeholder="Etkinliğin yapılacağı yerin kısa adı" />
+              </div>
+              <div class="row-2">
+                <div class="field">
+                  <label for="m-semt">Semt / İlçe</label>
+                  <input type="text" id="m-semt" />
+                </div>
+                <div class="field">
+                  <label for="m-yaka">Yaka</label>
+                  <select id="m-yaka">
+                    <option value="Avrupa">Avrupa</option>
+                    <option value="Anadolu">Anadolu</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="m-harita">Harita Bağlantısı (Boş bırakılırsa mekân adından otomatik üretilir)</label>
+                <input type="url" id="m-harita" placeholder="https://maps.google.com/?q=..." />
+              </div>
+            </div>
+
+            <div class="check-row">
+              <input type="checkbox" id="m-yayinda" checked />
+              <label for="m-yayinda">Anında yayına al (işareti kaldırırsan taslak olarak kaydedilir)</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full" id="btn-m-save">Etkinliği Kaydet</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- TAB 3: HAFTANIN SECKISI -->
+      <div id="tab-secki" class="hidden">
+        <div class="card">
+          <div class="subbar" style="margin-bottom:8px;">
+            <div>
+              <strong>Aktif Seçki Kayıtları (<span id="secki-count">0</span>)</strong>
+              <div class="hint" style="margin:2px 0 0;">Önceki haftadan kalanları tek tıkla temizleyip yeni haftanın 2–3 kartını seçin.</div>
+            </div>
+            <button class="btn btn-warn btn-sm" id="btn-clear-secki">Tüm Seçkileri Temizle</button>
+          </div>
+          <div class="field" style="margin:8px 0 0;">
+            <label for="secki-search">Yayındaki Etkinliklerde Ara</label>
+            <input type="text" id="secki-search" placeholder="Seçkiye eklemek için etkinlik ara..." />
+          </div>
+        </div>
+        <div id="secki-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- EDIT MODAL -->
+  <div class="modal-backdrop" id="edit-modal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="edit-modal-title">Etkinliği Düzenle</h2>
+        <button class="btn btn-sm" id="btn-close-edit">Kapat</button>
+      </div>
+      <div id="edit-auto-note" class="notice hidden">
+        Bu kayıt otomatik tarayıcıdan geldi. Yayınlamak istemiyorsan silme; "Yayında" işaretini kapalı bırakıp kaydet (silersen sonraki taramada tekrar eklenir).
+      </div>
+
+      <div class="ai-box">
+        <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+          <span class="hint" style="margin:0;">Mevcut başlık ve açıklamayı v1.1 kuralına göre temizle:</span>
+          <button type="button" class="btn btn-sm" id="btn-e-ai">Gemini ile v1.1 Yeniden Özetle</button>
+        </div>
+      </div>
+
+      <form id="edit-form">
+        <input type="hidden" id="e-id" />
+        <div class="field">
+          <label for="e-baslik">Başlık</label>
+          <input type="text" id="e-baslik" required />
+        </div>
+        <div class="field">
+          <label for="e-aciklama">
+            Açıklama
+            <span class="counter" id="e-counter">0 / 190</span>
+          </label>
+          <textarea id="e-aciklama" required></textarea>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="e-zaman">Tarih ve Saat (Yerel)</label>
+            <input type="datetime-local" id="e-zaman" required />
+          </div>
+          <div class="field">
+            <label for="e-durum">Durum</label>
+            <select id="e-durum">
+              <option value="kayit_acik">Kayıt Açık</option>
+              <option value="yakinda">Yakında</option>
+              <option value="tukendi">Tükendi</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-3">
+          <div class="field">
+            <label for="e-min-yas">En Küçük Yaş</label>
+            <input type="number" id="e-min-yas" min="0" max="12" required />
+          </div>
+          <div class="field">
+            <label for="e-max-yas">En Büyük Yaş</label>
+            <input type="number" id="e-max-yas" min="0" max="12" required />
+          </div>
+          <div class="field">
+            <label for="e-dil">Dil</label>
+            <select id="e-dil">
+              <option value="Türkçe">Türkçe</option>
+              <option value="İngilizce">İngilizce</option>
+              <option value="İngilizce / Türkçe">İngilizce / Türkçe</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="e-ucret">Ücret Metni</label>
+            <input type="text" id="e-ucret" placeholder="Ücretsiz veya 350 TL" />
+          </div>
+          <div class="field">
+            <label for="e-url">Kayıt URL</label>
+            <input type="url" id="e-url" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="e-semt">Semt / İlçe</label>
+            <input type="text" id="e-semt" />
+          </div>
+          <div class="field">
+            <label for="e-yaka">Yaka</label>
+            <select id="e-yaka">
+              <option value="Avrupa">Avrupa</option>
+              <option value="Anadolu">Anadolu</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="e-mekan-override">Dış Mekân Adı (Varsa)</label>
+            <input type="text" id="e-mekan-override" />
+          </div>
+          <div class="field">
+            <label for="e-harita">Harita URL (Varsa)</label>
+            <input type="url" id="e-harita" />
+          </div>
+        </div>
+
+        <hr style="border:0;border-top:1px solid var(--border);margin:14px 0;" />
+
+        <div class="check-row">
+          <input type="checkbox" id="e-yayinda" />
+          <label for="e-yayinda">Yayında (Onaylı)</label>
+        </div>
+        <div class="check-row">
+          <input type="checkbox" id="e-secki" />
+          <label for="e-secki">Bu Haftanın Seçkisi</label>
+        </div>
+
+        <div id="e-secki-box" class="hidden" style="background:var(--secki-soft);padding:12px;border-radius:10px;margin:10px 0;">
+          <div class="field">
+            <label for="e-secki-hafta">Seçki Hafta Başlangıcı (Pazartesi)</label>
+            <input type="date" id="e-secki-hafta" />
+          </div>
+          <div class="field">
+            <label for="e-soru1">Hazırlık Sorusu 1</label>
+            <input type="text" id="e-soru1" placeholder="Etkinlik öncesi sohbet sorusu..." />
+          </div>
+          <div class="field">
+            <label for="e-soru2">Hazırlık Sorusu 2</label>
+            <input type="text" id="e-soru2" placeholder="İkinci merak sorusu..." />
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="e-kitap-adi">Kitap Önerisi (Adı)</label>
+              <input type="text" id="e-kitap-adi" />
+            </div>
+            <div class="field">
+              <label for="e-kitap-yazar">Kitap Yazarı</label>
+              <input type="text" id="e-kitap-yazar" />
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:14px;">
+          <button type="submit" class="btn btn-primary" style="flex:1;" id="btn-e-save">Değişiklikleri Kaydet</button>
+          <button type="button" class="btn btn-danger" id="btn-e-delete">Sil</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Cihaz Ayarları</h2>
+        <button class="btn btn-sm" id="btn-close-settings">Kapat</button>
+      </div>
+      <div class="field">
+        <label for="set-gemini">Gemini API Anahtarı (Bu cihazda saklanır)</label>
+        <input type="password" id="set-gemini" placeholder="AIza..." />
+      </div>
+      <button class="btn btn-primary btn-full" id="btn-save-settings">Kaydet</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const MANUAL_IDS = [8, 10, 11, 23, 27, 35, 39, 43, 48];
+      const MULTI_VENUE_MANUAL_IDS = [43, 48];
+      const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-2.5-flash"];
+      const V1_PROMPT = [
+        "Sen 0-12 yaş çocuk etkinlikleri platformu Pano'nun editörüsün.",
+        "Verilen ham etkinlik bilgisini SADECE aşağıdaki v1.1 kurallarına göre JSON olarak düzenle:",
+        "1. \"baslik\": Temiz, kısa etkinlik adı. Başlıktaki yaş grubu, bilet veya kurum tekrarı ifadelerini sil.",
+        "2. \"aciklama\": Toplam en fazla 190 karakter, 1 veya en fazla 2 cümle olsun.",
+        "   - Sakin, sade ve tutarlı geniş zaman kullan (\"yapar, üretir, katılır, izler, keşfeder\").",
+        "   - Şimdiki zaman (-yor), gelecek zaman (-acak/-ecek) ve resmî kurum kalıpları (-maktadır/-mektedir) KESİNLİKLE YASAKTIR.",
+        "   - 1. cümle: Çocuğun etkinlikte somut olarak ne yaptığı ve hangi malzemeyle çalıştığı.",
+        "   - 2. cümle: Yalnızca ham metinde açıkça geçen bir süreç gerçeği varsa ekle (malzeme dahil mi, ebeveyn katılımı var mı, öncesinde sergi turu var mı vb.). Yoksa tek cümlede bırak.",
+        "   - YASAKLAR: Tarih, saat, ücret, yaş aralığı, semt ve otopark bilgisini açıklamada tekrarlama. Broşür sıfatları kullanma. Metinde olmayan bilgiyi uydurma.",
+        "3. \"dil\": \"Türkçe\", \"İngilizce\" veya \"İngilizce / Türkçe\".",
+        "Yalnızca geçerli JSON döndür: {\"baslik\": \"...\", \"aciklama\": \"...\", \"dil\": \"...\"}"
+      ].join("\n");
+
+      const LS = {
+        url: "pano_ed_url",
+        key: "pano_ed_key",
+        gemini: "pano_ed_gemini",
+        session: "pano_ed_session",
+        email: "pano_ed_email"
+      };
+
+      const state = {
+        url: localStorage.getItem(LS.url) || "",
+        key: localStorage.getItem(LS.key) || "",
+        gemini: localStorage.getItem(LS.gemini) || "",
+        session: JSON.parse(localStorage.getItem(LS.session) || "null"),
+        sources: [],
+        sourcesMap: {},
+        events: [],
+        activeTab: "onay",
+        filter: "taslak",
+        editingEvent: null
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function toast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => el.classList.remove("show"), 3000);
+      }
+
+      function normalizeUrl(u) {
+        return String(u || "").trim().replace(/\/+$/, "");
+      }
+
+      function sourceName(s) {
+        if (!s) return "Bilinmeyen Kaynak";
+        return s.ad || s.adi || s.isim || s.name || ("Kaynak #" + s.id);
+      }
+
+      function toLocalInputValue(isoStr) {
+        if (!isoStr) return "";
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return "";
+        const parts = new Intl.DateTimeFormat("sv-SE", {
+          timeZone: "Europe/Istanbul",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false
+        }).formatToParts(d);
+        const map = {};
+        parts.forEach((p) => { map[p.type] = p.value; });
+        return `${map.year}-${map.month}-${map.day}T${map.hour}:${map.minute}`;
+      }
+
+      function formatDisplayDate(isoStr) {
+        if (!isoStr) return "-";
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return isoStr;
+        return new Intl.DateTimeFormat("tr-TR", {
+          timeZone: "Europe/Istanbul",
+          day: "2-digit",
+          month: "short",
+          weekday: "short",
+          hour: "2-digit",
+          minute: "2-digit"
+        }).format(d);
+      }
+
+      function toIsoIstanbul(localVal) {
+        if (!localVal) return null;
+        return localVal.length === 16 ? localVal + ":00+03:00" : localVal + "+03:00";
+      }
+
+      function currentMondayIso() {
+        const now = new Date();
+        const ist = new Date(now.toLocaleString("en-US", { timeZone: "Europe/Istanbul" }));
+        const day = ist.getDay();
+        const diff = (day === 0 ? -6 : 1 - day);
+        ist.setDate(ist.getDate() + diff);
+        const y = ist.getFullYear();
+        const m = String(ist.getMonth() + 1).padStart(2, "0");
+        const d = String(ist.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function updateCounter(textareaId, counterId) {
+        const len = $(textareaId).value.trim().length;
+        const c = $(counterId);
+        c.textContent = len + " / 190";
+        c.classList.toggle("over", len > 190);
+      }
+
+      async function authRequest(path, body) {
+        const res = await fetch(state.url + path, {
+          method: "POST",
+          headers: {
+            "apikey": state.key,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error_description || data.msg || data.message || ("HTTP " + res.status));
+        }
+        return data;
+      }
+
+      async function refreshSessionIfNeeded() {
+        if (!state.session || !state.session.access_token) throw new Error("Oturum yok");
+        const nowSec = Math.floor(Date.now() / 1000);
+        if (state.session.expires_at && state.session.expires_at - nowSec > 120) {
+          return state.session.access_token;
+        }
+        if (!state.session.refresh_token) return state.session.access_token;
+        const data = await authRequest("/auth/v1/token?grant_type=refresh_token", {
+          refresh_token: state.session.refresh_token
+        });
+        state.session = {
+          access_token: data.access_token,
+          refresh_token: data.refresh_token,
+          expires_at: Math.floor(Date.now() / 1000) + (data.expires_in || 3600),
+          email: (data.user && data.user.email) || state.session.email
+        };
+        localStorage.setItem(LS.session, JSON.stringify(state.session));
+        return state.session.access_token;
+      }
+
+      async function sbFetch(path, options = {}) {
+        const token = await refreshSessionIfNeeded();
+        const headers = Object.assign({
+          "apikey": state.key,
+          "Authorization": "Bearer " + token,
+          "Accept": "application/json"
+        }, options.headers || {});
+        if (options.body && !headers["Content-Type"]) {
+          headers["Content-Type"] = "application/json";
+        }
+        const res = await fetch(state.url + path, {
+          method: options.method || "GET",
+          headers,
+          body: options.body ? JSON.stringify(options.body) : undefined
+        });
+        if (res.status === 204) return null;
+        const text = await res.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
+        if (!res.ok) {
+          if (res.status === 401) {
+            logout(false);
+          }
+          const msg = (data && (data.message || data.hint || data.details)) || ("HTTP " + res.status);
+          throw new Error(msg);
+        }
+        return data;
+      }
+
+      async function callGeminiV1(kaynakAdi, hamBaslik, hamMetin, varsayilanDil) {
+        if (!state.gemini) {
+          throw new Error("Önce sağ üstteki Ayarlar bölümünden Gemini API anahtarını ekle.");
+        }
+        const userText = [
+          "Kaynak: " + kaynakAdi,
+          "Ham Başlık: " + (hamBaslik || ""),
+          "Varsayılan Dil: " + (varsayilanDil || "Türkçe"),
+          "Ham Metin:\n" + String(hamMetin || "").slice(0, 2600)
+        ].join("\n");
+
+        let lastErr = "Gemini yanıt vermedi.";
+        for (const model of GEMINI_MODELS) {
+          try {
+            const endpoint = "https" + "://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+            const res = await fetch(endpoint, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": state.gemini
+              },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: V1_PROMPT }] },
+                contents: [{ role: "user", parts: [{ text: userText }] }],
+                generationConfig: {
+                  responseMimeType: "application/json",
+                  maxOutputTokens: 1024
+                }
+              })
+            });
+            if (!res.ok) {
+              const errData = await res.json().catch(() => ({}));
+              lastErr = (errData.error && errData.error.message) || ("HTTP " + res.status);
+              continue;
+            }
+            const data = await res.json();
+            const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+            let raw = parts.filter((p) => !p.thought && p.text).map((p) => p.text).join("\n").trim();
+            if (raw.startsWith("```")) {
+              raw = raw.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+            }
+            const parsed = JSON.parse(raw);
+            const obj = Array.isArray(parsed) ? parsed[0] : parsed;
+            if (obj && obj.baslik && obj.aciklama) {
+              return {
+                baslik: String(obj.baslik).trim(),
+                aciklama: String(obj.aciklama).trim(),
+                dil: ["Türkçe", "İngilizce", "İngilizce / Türkçe"].includes(obj.dil) ? obj.dil : (varsayilanDil || "Türkçe")
+              };
+            }
+          } catch (e) {
+            lastErr = e.message || String(e);
+          }
+        }
+        throw new Error(lastErr);
+      }
+
+      async function loadData() {
+        const nowIso = new Date(Date.now() - 12 * 3600 * 1000).toISOString();
+        const [sources, events] = await Promise.all([
+          sbFetch("/rest/v1/sources?select=*&order=id.asc"),
+          sbFetch("/rest/v1/events?select=*&baslangic_zamani=gte." + encodeURIComponent(nowIso) + "&order=baslangic_zamani.asc&limit=400")
+        ]);
+        state.sources = sources || [];
+        state.sourcesMap = {};
+        state.sources.forEach((s) => { state.sourcesMap[s.id] = s; });
+        state.events = events || [];
+        populateManualSources();
+        renderAll();
+      }
+
+      function populateManualSources() {
+        const sel = $("m-source");
+        const prev = sel.value;
+        sel.innerHTML = "";
+        const manualSources = state.sources.filter((s) => MANUAL_IDS.includes(Number(s.id)));
+        const list = manualSources.length ? manualSources : state.sources;
+        list.forEach((s) => {
+          const opt = document.createElement("option");
+          opt.value = s.id;
+          opt.textContent = `[#${s.id}] ${sourceName(s)}`;
+          sel.appendChild(opt);
+        });
+        if (prev && list.some((s) => String(s.id) === String(prev))) {
+          sel.value = prev;
+        }
+        onManualSourceChange();
+      }
+
+      function onManualSourceChange() {
+        const id = Number($("m-source").value);
+        const s = state.sourcesMap[id];
+        const isMulti = MULTI_VENUE_MANUAL_IDS.includes(id) || (s && s.sabit_mekan === false);
+        $("m-ext-location").classList.toggle("hidden", !isMulti);
+        if (s) {
+          $("m-semt").value = s.semt || "";
+          if (s.yaka === "Avrupa" || s.yaka === "Anadolu") $("m-yaka").value = s.yaka;
+          $("m-source-info").textContent = isMulti
+            ? "Çoklu/dış mekân kaynağı: etkinlik yerini aşağıda belirtin."
+            : `Sabit mekân otomatik dolacak (${s.semt || "-"} / ${s.yaka || "-"}).`;
+        }
+      }
+
+      function renderAll() {
+        const drafts = state.events.filter((e) => !e.yayinda);
+        const badge = $("draft-badge");
+        badge.textContent = String(drafts.length);
+        badge.classList.toggle("hidden", drafts.length === 0);
+        renderEventsList();
+        renderSeckiList();
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderEventsList() {
+        const q = $("search-events").value.trim().toLowerCase();
+        const container = $("events-list");
+        let list = state.events.slice();
+        if (state.filter === "taslak") list = list.filter((e) => !e.yayinda);
+        else if (state.filter === "yayinda") list = list.filter((e) => !!e.yayinda);
+
+        if (q) {
+          list = list.filter((e) => {
+            const sName = sourceName(state.sourcesMap[e.source_id]).toLowerCase();
+            return (e.baslik || "").toLowerCase().includes(q)
+              || (e.aciklama || "").toLowerCase().includes(q)
+              || sName.includes(q);
+          });
+        }
+
+        if (!list.length) {
+          container.innerHTML = `<div class="empty">${state.filter === "taslak" ? "Onay bekleyen taslak yok." : "Kayıt bulunamadı."}</div>`;
+          return;
+        }
+
+        container.innerHTML = list.map((e) => {
+          const sName = sourceName(state.sourcesMap[e.source_id]);
+          const statusPill = e.yayinda
+            ? `<span class="pill pill-live">Yayında</span>`
+            : `<span class="pill pill-draft">Onay Bekliyor</span>`;
+          const seckiPill = e.haftanin_seckisi ? ` <span class="pill pill-secki">Seçki</span>` : "";
+          const quickApprove = !e.yayinda
+            ? `<button class="btn btn-primary btn-sm" data-approve="${e.id}">Onayla ve Yayınla</button>`
+            : `<button class="btn btn-sm" data-unpublish="${e.id}">Taslağa Al</button>`;
+          return `
+            <div class="event-item ${e.yayinda ? "" : "is-draft"}">
+              <div class="event-top">
+                <h3 class="event-title">${escapeHtml(e.baslik)}</h3>
+                <div>${statusPill}${seckiPill}</div>
+              </div>
+              <div class="event-meta">
+                [#${e.source_id}] ${escapeHtml(sName)} &middot; ${escapeHtml(formatDisplayDate(e.baslangic_zamani))} &middot; ${e.min_yas ?? "?"}-${e.max_yas ?? "?"} yaş &middot; ${escapeHtml(e.ucret_metni || "Ücret belirsiz")} &middot; ${escapeHtml(e.semt || "-")}
+              </div>
+              <p class="event-desc">${escapeHtml(e.aciklama || "")}</p>
+              <div class="event-actions">
+                ${quickApprove}
+                <button class="btn btn-sm" data-edit="${e.id}">Düzenle</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderSeckiList() {
+        const q = $("secki-search").value.trim().toLowerCase();
+        const published = state.events.filter((e) => !!e.yayinda);
+        const activeSecki = published.filter((e) => !!e.haftanin_seckisi);
+        $("secki-count").textContent = String(activeSecki.length);
+
+        let list = published.slice().sort((a, b) => {
+          if (!!a.haftanin_seckisi !== !!b.haftanin_seckisi) return a.haftanin_seckisi ? -1 : 1;
+          return String(a.baslangic_zamani).localeCompare(String(b.baslangic_zamani));
+        });
+
+        if (q) {
+          list = list.filter((e) => {
+            const sName = sourceName(state.sourcesMap[e.source_id]).toLowerCase();
+            return (e.baslik || "").toLowerCase().includes(q) || sName.includes(q);
+          });
+        }
+
+        const container = $("secki-list");
+        if (!list.length) {
+          container.innerHTML = `<div class="empty">Yayında yaklaşan etkinlik yok.</div>`;
+          return;
+        }
+
+        container.innerHTML = list.map((e) => {
+          const sName = sourceName(state.sourcesMap[e.source_id]);
+          const hasNotes = Boolean(e.hazirlik_soru_1 || e.hazirlik_kitap_adi);
+          return `
+            <div class="event-item ${e.haftanin_seckisi ? "is-secki" : ""}">
+              <div class="event-top">
+                <h3 class="event-title">${escapeHtml(e.baslik)}</h3>
+                ${e.haftanin_seckisi ? `<span class="pill pill-secki">Seçki Aktif</span>` : ""}
+              </div>
+              <div class="event-meta">
+                ${escapeHtml(sName)} &middot; ${escapeHtml(formatDisplayDate(e.baslangic_zamani))} &middot; ${e.min_yas ?? "?"}-${e.max_yas ?? "?"} yaş
+                ${e.haftanin_seckisi ? ` &middot; Not: ${hasNotes ? "Dolu" : "Eksik"}` : ""}
+              </div>
+              <div class="event-actions">
+                <button class="btn btn-sm ${e.haftanin_seckisi ? "btn-primary" : ""}" data-edit-secki="${e.id}">
+                  ${e.haftanin_seckisi ? "Seçki / Hazırlık Notunu Düzenle" : "Seçkiye Ekle ve Not Yaz"}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function openEditModal(eventId, focusSecki) {
+        const ev = state.events.find((x) => String(x.id) === String(eventId));
+        if (!ev) return;
+        state.editingEvent = ev;
+        $("e-id").value = ev.id;
+        $("e-baslik").value = ev.baslik || "";
+        $("e-aciklama").value = ev.aciklama || "";
+        $("e-zaman").value = toLocalInputValue(ev.baslangic_zamani);
+        $("e-durum").value = ev.durum || "kayit_acik";
+        $("e-min-yas").value = ev.min_yas ?? 0;
+        $("e-max-yas").value = ev.max_yas ?? 12;
+        $("e-dil").value = ev.dil || "Türkçe";
+        $("e-ucret").value = ev.ucret_metni || "";
+        $("e-url").value = ev.kayit_url || "";
+        $("e-semt").value = ev.semt || "";
+        $("e-yaka").value = ev.yaka === "Anadolu" ? "Anadolu" : "Avrupa";
+        $("e-mekan-override").value = ev.mekan_adi_override || "";
+        $("e-harita").value = ev.harita_url || "";
+        $("e-yayinda").checked = !!ev.yayinda;
+        $("e-secki").checked = focusSecki ? true : !!ev.haftanin_seckisi;
+        $("e-secki-hafta").value = ev.secki_hafta_baslangic || currentMondayIso();
+        $("e-soru1").value = ev.hazirlik_soru_1 || "";
+        $("e-soru2").value = ev.hazirlik_soru_2 || "";
+        $("e-kitap-adi").value = ev.hazirlik_kitap_adi || "";
+        $("e-kitap-yazar").value = ev.hazirlik_kitap_yazar || "";
+
+        $("e-secki-box").classList.toggle("hidden", !$("e-secki").checked);
+        $("edit-auto-note").classList.toggle("hidden", !ev.harici_kaynak_anahtari);
+        updateCounter("e-aciklama", "e-counter");
+        $("edit-modal").classList.add("open");
+      }
+
+      async function quickTogglePublish(eventId, publish) {
+        try {
+          await sbFetch("/rest/v1/events?id=eq." + encodeURIComponent(eventId), {
+            method: "PATCH",
+            headers: { "Prefer": "return=minimal" },
+            body: { yayinda: publish }
+          });
+          const ev = state.events.find((x) => String(x.id) === String(eventId));
+          if (ev) ev.yayinda = publish;
+          renderAll();
+          toast(publish ? "Etkinlik onaylandı ve yayına alındı." : "Etkinlik taslağa alındı.");
+        } catch (err) {
+          toast("Hata: " + err.message);
+        }
+      }
+
+      function showApp() {
+        $("view-login").classList.add("hidden");
+        $("view-app").classList.remove("hidden");
+        $("auth-controls").classList.remove("hidden");
+      }
+
+      function logout(showMsg = true) {
+        state.session = null;
+        localStorage.removeItem(LS.session);
+        $("view-app").classList.add("hidden");
+        $("auth-controls").classList.add("hidden");
+        $("view-login").classList.remove("hidden");
+        if (showMsg) toast("Oturum kapatıldı.");
+      }
+
+      // Event Listeners
+      $("m-aciklama").addEventListener("input", () => updateCounter("m-aciklama", "m-counter"));
+      $("e-aciklama").addEventListener("input", () => updateCounter("e-aciklama", "e-counter"));
+      $("m-source").addEventListener("change", onManualSourceChange);
+      $("e-secki").addEventListener("change", () => {
+        $("e-secki-box").classList.toggle("hidden", !$("e-secki").checked);
+        if ($("e-secki").checked && !$("e-secki-hafta").value) {
+          $("e-secki-hafta").value = currentMondayIso();
+        }
+      });
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.activeTab = btn.dataset.tab;
+          ["onay", "manuel", "secki"].forEach((t) => {
+            $("tab-" + t).classList.toggle("hidden", t !== state.activeTab);
+          });
+        });
+      });
+
+      document.querySelectorAll(".seg button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".seg button").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.filter = btn.dataset.filter;
+          renderEventsList();
+        });
+      });
+
+      $("search-events").addEventListener("input", renderEventsList);
+      $("secki-search").addEventListener("input", renderSeckiList);
+
+      $("events-list").addEventListener("click", (e) => {
+        const appBtn = e.target.closest("[data-approve]");
+        if (appBtn) return quickTogglePublish(appBtn.dataset.approve, true);
+        const unpBtn = e.target.closest("[data-unpublish]");
+        if (unpBtn) return quickTogglePublish(unpBtn.dataset.unpublish, false);
+        const edBtn = e.target.closest("[data-edit]");
+        if (edBtn) return openEditModal(edBtn.dataset.edit, false);
+      });
+
+      $("secki-list").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-edit-secki]");
+        if (btn) openEditModal(btn.dataset.editSecki, true);
+      });
+
+      $("btn-close-edit").addEventListener("click", () => $("edit-modal").classList.remove("open"));
+      $("btn-close-settings").addEventListener("click", () => $("settings-modal").classList.remove("open"));
+      $("btn-settings").addEventListener("click", () => {
+        $("set-gemini").value = state.gemini;
+        $("settings-modal").classList.add("open");
+      });
+      $("btn-save-settings").addEventListener("click", () => {
+        state.gemini = $("set-gemini").value.trim();
+        localStorage.setItem(LS.gemini, state.gemini);
+        $("settings-modal").classList.remove("open");
+        toast("Cihaz ayarları kaydedildi.");
+      });
+      $("btn-logout").addEventListener("click", () => logout(true));
+      $("btn-refresh").addEventListener("click", async () => {
+        try {
+          await loadData();
+          toast("Veriler yenilendi.");
+        } catch (err) {
+          toast("Yenileme hatası: " + err.message);
+        }
+      });
+
+      $("login-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const url = normalizeUrl($("cfg-url").value);
+        const key = $("cfg-key").value.trim();
+        const gemini = $("cfg-gemini").value.trim();
+        const email = $("login-email").value.trim();
+        const password = $("login-pass").value;
+
+        if (!url || !key) return toast("Supabase URL ve Publishable Key gerekli.");
+        if (key.startsWith("sb_secret_")) return toast("Gizli anahtar girilmemelidir; Publishable Key kullanın.");
+
+        state.url = url;
+        state.key = key;
+        if (gemini) state.gemini = gemini;
+        localStorage.setItem(LS.url, url);
+        localStorage.setItem(LS.key, key);
+        if (gemini) localStorage.setItem(LS.gemini, gemini);
+        localStorage.setItem(LS.email, email);
+
+        const btn = $("btn-login");
+        btn.disabled = true;
+        btn.textContent = "Giriş yapılıyor...";
+        try {
+          const data = await authRequest("/auth/v1/token?grant_type=password", { email, password });
+          state.session = {
+            access_token: data.access_token,
+            refresh_token: data.refresh_token,
+            expires_at: Math.floor(Date.now() / 1000) + (data.expires_in || 3600),
+            email: (data.user && data.user.email) || email
+          };
+          localStorage.setItem(LS.session, JSON.stringify(state.session));
+          showApp();
+          await loadData();
+          toast("Giriş başarılı.");
+        } catch (err) {
+          toast("Giriş hatası: " + err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Giriş Yap";
+        }
+      });
+
+      $("btn-m-ai").addEventListener("click", async () => {
+        const raw = $("m-raw").value.trim();
+        const hamBaslik = $("m-baslik").value.trim();
+        if (!raw && !hamBaslik) return toast("Önce ham duyuru metnini yapıştır.");
+        const id = Number($("m-source").value);
+        const sName = sourceName(state.sourcesMap[id]);
+        const btn = $("btn-m-ai");
+        btn.disabled = true;
+        btn.textContent = "Özetleniyor...";
+        try {
+          const out = await callGeminiV1(sName, hamBaslik, raw, $("m-dil").value);
+          $("m-baslik").value = out.baslik;
+          $("m-aciklama").value = out.aciklama;
+          $("m-dil").value = out.dil;
+          updateCounter("m-aciklama", "m-counter");
+          toast("v1.1 özeti dolduruldu.");
+        } catch (err) {
+          toast("Özet hatası: " + err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Gemini ile v1.1 Özet Üret";
+        }
+      });
+
+      $("btn-e-ai").addEventListener("click", async () => {
+        if (!state.editingEvent) return;
+        const sName = sourceName(state.sourcesMap[state.editingEvent.source_id]);
+        const btn = $("btn-e-ai");
+        btn.disabled = true;
+        btn.textContent = "Özetleniyor...";
+        try {
+          const out = await callGeminiV1(sName, $("e-baslik").value.trim(), $("e-aciklama").value.trim(), $("e-dil").value);
+          $("e-baslik").value = out.baslik;
+          $("e-aciklama").value = out.aciklama;
+          $("e-dil").value = out.dil;
+          updateCounter("e-aciklama", "e-counter");
+          toast("v1.1 özeti yenilendi. Kaydetmeyi unutma.");
+        } catch (err) {
+          toast("Özet hatası: " + err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Gemini ile v1.1 Yeniden Özetle";
+        }
+      });
+
+      $("manual-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const sourceId = Number($("m-source").value);
+        const src = state.sourcesMap[sourceId];
+        const isMulti = MULTI_VENUE_MANUAL_IDS.includes(sourceId) || (src && src.sabit_mekan === false);
+
+        const ucretRaw = $("m-ucret").value.trim();
+        const ucretsiz = ucretRaw.toLowerCase() === "ücretsiz" || ucretRaw.toLowerCase() === "ucretsiz";
+        const mekanOverride = isMulti ? ($("m-mekan-override").value.trim() || null) : null;
+        const semt = isMulti ? ($("m-semt").value.trim() || (src && src.semt) || null) : ((src && src.semt) || null);
+        const yaka = isMulti ? $("m-yaka").value : ((src && src.yaka) || "Avrupa");
+        let haritaUrl = isMulti ? ($("m-harita").value.trim() || null) : null;
+        if (isMulti && !haritaUrl && mekanOverride) {
+          haritaUrl = "https" + "://maps.google.com/?q=" + encodeURIComponent(mekanOverride + (semt ? ", " + semt : ""));
+        }
+
+        const payload = {
+          source_id: sourceId,
+          mekan_id: isMulti ? null : sourceId,
+          semt,
+          yaka,
+          mekan_adi_override: mekanOverride,
+          harita_url: haritaUrl,
+          baslik: $("m-baslik").value.trim(),
+          aciklama: $("m-aciklama").value.trim(),
+          baslangic_zamani: toIsoIstanbul($("m-zaman").value),
+          durum: $("m-durum").value,
+          kayit_url: $("m-url").value.trim() || (src && src.web_url) || null,
+          ucretsiz,
+          ucret_metni: ucretRaw || null,
+          min_yas: Number($("m-min-yas").value),
+          max_yas: Number($("m-max-yas").value),
+          dil: $("m-dil").value,
+          yayinda: $("m-yayinda").checked
+        };
+
+        const btn = $("btn-m-save");
+        btn.disabled = true;
+        btn.textContent = "Kaydediliyor...";
+        try {
+          await sbFetch("/rest/v1/events", {
+            method: "POST",
+            headers: { "Prefer": "return=representation" },
+            body: payload
+          });
+          $("manual-form").reset();
+          $("m-raw").value = "";
+          $("m-yayinda").checked = true;
+          updateCounter("m-aciklama", "m-counter");
+          onManualSourceChange();
+          await loadData();
+          toast("Manuel etkinlik kaydedildi.");
+        } catch (err) {
+          toast("Kayıt hatası: " + err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Etkinliği Kaydet";
+        }
+      });
+
+      $("edit-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = $("e-id").value;
+        const ucretRaw = $("e-ucret").value.trim();
+        const isSecki = $("e-secki").checked;
+        const payload = {
+          baslik: $("e-baslik").value.trim(),
+          aciklama: $("e-aciklama").value.trim(),
+          baslangic_zamani: toIsoIstanbul($("e-zaman").value),
+          durum: $("e-durum").value,
+          min_yas: Number($("e-min-yas").value),
+          max_yas: Number($("e-max-yas").value),
+          dil: $("e-dil").value,
+          ucret_metni: ucretRaw || null,
+          ucretsiz: ucretRaw.toLowerCase() === "ücretsiz" || ucretRaw.toLowerCase() === "ucretsiz",
+          kayit_url: $("e-url").value.trim() || null,
+          semt: $("e-semt").value.trim() || null,
+          yaka: $("e-yaka").value,
+          mekan_adi_override: $("e-mekan-override").value.trim() || null,
+          harita_url: $("e-harita").value.trim() || null,
+          yayinda: $("e-yayinda").checked,
+          haftanin_seckisi: isSecki,
+          secki_hafta_baslangic: isSecki ? ($("e-secki-hafta").value || currentMondayIso()) : null,
+          hazirlik_soru_1: isSecki ? ($("e-soru1").value.trim() || null) : null,
+          hazirlik_soru_2: isSecki ? ($("e-soru2").value.trim() || null) : null,
+          hazirlik_kitap_adi: isSecki ? ($("e-kitap-adi").value.trim() || null) : null,
+          hazirlik_kitap_yazar: isSecki ? ($("e-kitap-yazar").value.trim() || null) : null
+        };
+
+        const btn = $("btn-e-save");
+        btn.disabled = true;
+        btn.textContent = "Kaydediliyor...";
+        try {
+          await sbFetch("/rest/v1/events?id=eq." + encodeURIComponent(id), {
+            method: "PATCH",
+            headers: { "Prefer": "return=minimal" },
+            body: payload
+          });
+          $("edit-modal").classList.remove("open");
+          await loadData();
+          toast("Değişiklikler kaydedildi.");
+        } catch (err) {
+          toast("Güncelleme hatası: " + err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Değişiklikleri Kaydet";
+        }
+      });
+
+      $("btn-e-delete").addEventListener("click", async () => {
+        if (!state.editingEvent) return;
+        const msg = state.editingEvent.harici_kaynak_anahtari
+          ? "Bu kayıt otomatik tarayıcıdan geldi. Silersen sonraki taramada tekrar eklenir. Yine de silinsin mi?"
+          : "Bu etkinlik kalıcı olarak silinsin mi?";
+        if (!confirm(msg)) return;
+        try {
+          await sbFetch("/rest/v1/events?id=eq." + encodeURIComponent(state.editingEvent.id), {
+            method: "DELETE"
+          });
+          $("edit-modal").classList.remove("open");
+          await loadData();
+          toast("Kayıt silindi.");
+        } catch (err) {
+          toast("Silme hatası: " + err.message);
+        }
+      });
+
+      $("btn-clear-secki").addEventListener("click", async () => {
+        if (!confirm("Aktif tüm Haftanın Seçkisi işaretleri kaldırılsın mı?")) return;
+        try {
+          await sbFetch("/rest/v1/events?haftanin_seckisi=eq.true", {
+            method: "PATCH",
+            headers: { "Prefer": "return=minimal" },
+            body: { haftanin_seckisi: false }
+          });
+          await loadData();
+          toast("Tüm eski Seçki işaretleri temizlendi.");
+        } catch (err) {
+          toast("Temizleme hatası: " + err.message);
+        }
+      });
+
+      // Boot
+      $("cfg-url").value = state.url;
+      $("cfg-key").value = state.key;
+      $("cfg-gemini").value = state.gemini;
+      $("login-email").value = localStorage.getItem(LS.email) || "";
+
+      if (state.url && state.key && state.session && state.session.access_token) {
+        showApp();
+        loadData().catch((err) => {
+          toast("Oturum yenilenemedi: " + err.message);
+          logout(false);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
