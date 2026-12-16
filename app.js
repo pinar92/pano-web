@@ -40,7 +40,6 @@ const state = {
   statusFilter: null,
   freeOnly: false,
   yakaFilter: null,
-  seckiOnly: false,
   venueBlock: 'sabit',
   venueQuery: '',
   mondayOpen: false,
@@ -213,11 +212,12 @@ function downloadAppleCalendar(ev) {
 const svgBookmark = (f) => `<svg width="17" height="17" viewBox="0 0 24 24" fill="${f ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>`;
 const svgBell = (f, c) => `<svg width="17" height="17" viewBox="0 0 24 24" fill="${f ? (c || 'currentColor') : 'none'}" stroke="${c || 'currentColor'}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>`;
 const svgPin = () => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>`;
-const svgBook = () => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>`;
+const svgOpenBook = () => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>`;
 const svgCalendar = () => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`;
 const svgExternal = () => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>`;
 const svgSearch = () => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>`;
 const svgBack = () => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>`;
+const svgChevronRight = () => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
 const svgUser = () => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg>`;
 
 let toastTimer = null;
@@ -257,6 +257,10 @@ function openEventDetail(evId, replaceTop = false) {
 function openVenueDetail(srcId) {
   state.venueShowAllEvents = false;
   pushView({ type: 'venue', id: srcId });
+}
+
+function openSeckiPage() {
+  pushView({ type: 'secki' });
 }
 
 function openAccountPage() {
@@ -374,6 +378,20 @@ document.querySelectorAll('.nav-item').forEach((btn) => {
   });
 });
 
+function renderBookRecommendation(ev, onCard = false) {
+  if (!ev.hazirlik_kitap_adi) return '';
+  return `
+    <div class="book-rec-card ${onCard ? 'on-card' : ''}">
+      <span class="book-icon-badge">${svgOpenBook()}</span>
+      <div style="min-width:0;">
+        <div class="book-rec-label">Kitap Önerisi</div>
+        <div class="book-rec-title">${esc(ev.hazirlik_kitap_adi)}</div>
+        ${ev.hazirlik_kitap_yazar ? `<div class="book-rec-author">${esc(ev.hazirlik_kitap_yazar)}</div>` : ''}
+      </div>
+    </div>
+  `;
+}
+
 function renderTopBar() {
   const topBar = document.getElementById('top-bar');
   const currentView = state.viewStack.length > 0 ? state.viewStack[state.viewStack.length - 1] : null;
@@ -430,12 +448,38 @@ function renderTopBar() {
     return;
   }
 
-  const titles = { account: 'Hesap', membership: 'Üyelik', early: 'Erken Erişim', swap: 'Takip Değiştir' };
+  const titles = {
+    secki: 'Bu Haftanın Seçkisi',
+    account: 'Hesap',
+    membership: 'Üyelik',
+    early: 'Erken Erişim',
+    swap: 'Takip Değiştir',
+  };
   topBar.innerHTML = `
     <button class="back-btn" id="btn-detail-back">${svgBack()} <span>Geri</span></button>
-    <span style="font-size:13px;font-weight:500;color:var(--text-sec);">${titles[currentView.type] || ''}</span>
+    <span style="font-size:13px;font-weight:500;color:${currentView.type === 'secki' ? 'var(--secki-text)' : 'var(--text-sec)'};">${titles[currentView.type] || ''}</span>
   `;
   document.getElementById('btn-detail-back').onclick = goBack;
+}
+
+function renderSeckiPage() {
+  const seckiEvents = state.events.filter((e) => e.haftanin_seckisi);
+  if (seckiEvents.length === 0) {
+    return '<div class="empty-box">Bu hafta için işaretlenmiş seçki etkinliği henüz yok.</div>';
+  }
+  const minA = Math.min(...seckiEvents.map((e) => e.min_yas));
+  const maxA = Math.max(...seckiEvents.map((e) => e.max_yas));
+
+  return `
+    <div class="secki-page-hero">
+      <div class="secki-page-kicker">Editör Seçkisi · ${seckiEvents.length} etkinlik (${minA}–${maxA} yaş)</div>
+      <h2 class="secki-page-title">Bu Haftanın Seçkisi</h2>
+      <p class="secki-page-sub">Her etkinlik için yola çıkmadan konuşulacak sorular ve eşlikçi kitap önerisiyle hazırlandı.</p>
+    </div>
+    <div class="card-list">
+      ${seckiEvents.map((ev) => renderEventCard(ev, { inSeckiPage: true })).join('')}
+    </div>
+  `;
 }
 
 function renderEventDetailPage(evId) {
@@ -465,19 +509,13 @@ function renderEventDetailPage(evId) {
   const hazirlikHtml = hasHazirlik ? `
     <div class="hazirlik-box">
       <h4>Yola Çıkmadan · Hazırlık Notu</h4>
-      <ul>
-        ${ev.hazirlik_soru_1 ? `<li>${esc(ev.hazirlik_soru_1)}</li>` : ''}
-        ${ev.hazirlik_soru_2 ? `<li>${esc(ev.hazirlik_soru_2)}</li>` : ''}
-      </ul>
-      ${ev.hazirlik_kitap_adi ? `
-        <div class="book-rec">
-          ${svgBook()}
-          <div>
-            <div style="font-weight:500;">${esc(ev.hazirlik_kitap_adi)}</div>
-            ${ev.hazirlik_kitap_yazar ? `<div style="font-size:12px;color:#5C5A55;">${esc(ev.hazirlik_kitap_yazar)}</div>` : ''}
-          </div>
-        </div>
+      ${(ev.hazirlik_soru_1 || ev.hazirlik_soru_2) ? `
+        <ul>
+          ${ev.hazirlik_soru_1 ? `<li>${esc(ev.hazirlik_soru_1)}</li>` : ''}
+          ${ev.hazirlik_soru_2 ? `<li>${esc(ev.hazirlik_soru_2)}</li>` : ''}
+        </ul>
       ` : ''}
+      ${renderBookRecommendation(ev, false)}
     </div>
   ` : '';
 
@@ -684,7 +722,7 @@ function renderSwapPage(data) {
 }
 
 function renderEventCard(ev, options = {}) {
-  const { hideAlarm = false } = options;
+  const { hideAlarm = false, inSeckiPage = false } = options;
   const isSaved = state.savedEvents.includes(ev.id);
   const isAlarm = state.alarms.eventId === ev.id;
   const isSoldOut = ev.durum === 'tukendi';
@@ -700,7 +738,7 @@ function renderEventCard(ev, options = {}) {
     : '';
 
   return `
-    <article class="card ${isSoldOut ? 'sold-out' : ''}" onclick="openEventDetail('${esc(ev.id)}')">
+    <article class="card ${isSoldOut ? 'sold-out' : ''} ${inSeckiPage ? 'secki-card' : ''}" onclick="openEventDetail('${esc(ev.id)}')">
       <div class="card-top">
         <div class="badge-group">${statusBadge}${ev.haftanin_seckisi ? '<span class="badge badge-secki">Seçki</span>' : ''}</div>
         <div class="card-actions">
@@ -717,6 +755,7 @@ function renderEventCard(ev, options = {}) {
         <span class="tag-neutral">${esc(ev.semt)} · ${esc(ev.yaka)}</span>
         ${langTag}${priceHtml}
       </div>
+      ${inSeckiPage ? renderBookRecommendation(ev, true) : ''}
     </article>
   `;
 }
@@ -758,7 +797,6 @@ function renderEtkinlikler() {
   const band = AGE_BANDS.find((b) => b.id === state.ageBand) || AGE_BANDS[0];
   const seckiEvents = state.events.filter((e) => e.haftanin_seckisi);
   const filtered = state.events.filter((ev) => {
-    if (state.seckiOnly && !ev.haftanin_seckisi) return false;
     if (band.id !== 'all' && (ev.max_yas < band.min || ev.min_yas > band.max)) return false;
     if (state.weekendOnly && !isThisWeekend(ev.baslangic_zamani)) return false;
     if (state.statusFilter && ev.durum !== state.statusFilter) return false;
@@ -774,9 +812,9 @@ function renderEtkinlikler() {
     const minA = Math.min(...seckiEvents.map((e) => e.min_yas));
     const maxA = Math.max(...seckiEvents.map((e) => e.max_yas));
     seckiStripHtml = `
-      <button class="secki-strip ${state.seckiOnly ? 'active' : ''}" id="btn-secki-strip">
+      <button class="secki-strip" id="btn-secki-strip">
         <span>Bu Haftanın Seçkisi · ${seckiEvents.length} etkinlik (${minA}–${maxA} yaş)</span>
-        <span>${state.seckiOnly ? 'Tümü' : 'Göster'}</span>
+        <span class="secki-strip-right">İncele ${svgChevronRight()}</span>
       </button>
     `;
   }
@@ -796,7 +834,7 @@ function renderEtkinlikler() {
     ${seckiStripHtml}
     <div class="section-meta">
       <span>${filtered.length} etkinlik</span>
-      ${(state.ageBand !== 'all' || state.weekendOnly || state.statusFilter || state.freeOnly || state.yakaFilter || state.seckiOnly)
+      ${(state.ageBand !== 'all' || state.weekendOnly || state.statusFilter || state.freeOnly || state.yakaFilter)
         ? '<button class="mini-link" id="btn-reset-filters">Filtreleri temizle</button>' : ''}
     </div>
     ${filtered.length === 0 ? `
@@ -837,222 +875,4 @@ function renderMekanlar() {
     <div class="venue-search-wrap">
       <span class="venue-search-icon">${svgSearch()}</span>
       <input
-        class="venue-search-input"
-        id="venue-search-input"
-        type="search"
-        value="${esc(state.venueQuery)}"
-        placeholder="${isSabit ? 'Mekân veya semt ara...' : 'Program veya ekip ara...'}"
-        autocomplete="off"
-      />
-      ${state.venueQuery ? '<button class="venue-search-clear" id="btn-clear-vsearch" aria-label="Aramayı temizle">&times;</button>' : ''}
-    </div>
-    <div class="chip-row">
-      ${isSabit ? `<button class="filter-chip ${state.mondayOpen ? 'active' : ''}" id="vf-mon">Pazartesi Açık</button>` : ''}
-      <button class="filter-chip ${state.venueYaka === 'Avrupa' ? 'active' : ''}" id="vf-avrupa">Avrupa</button>
-      <button class="filter-chip ${state.venueYaka === 'Anadolu' ? 'active' : ''}" id="vf-anadolu">Anadolu</button>
-      ${categories.map((cat) => `<button class="filter-chip ${state.venueCategory === cat ? 'active' : ''}" data-vcat="${esc(cat)}">${esc(cat)}</button>`).join('')}
-    </div>
-    <div class="section-meta">
-      <span>${filtered.length} kaynak</span>
-      ${(state.mondayOpen || state.venueYaka || state.venueCategory || state.venueQuery) ? '<button class="mini-link" id="btn-reset-vfilters">Filtreleri temizle</button>' : ''}
-    </div>
-    ${filtered.length === 0
-      ? `<div class="empty-box"><strong>Eşleşen mekân bulunamadı</strong>Aramayı veya seçili filtreleri temizleyerek tüm kaynakları görebilirsin.</div>`
-      : `<div class="card-list">${filtered.map((s) => renderVenueCard(s)).join('')}</div>`}
-  `;
-}
-
-function renderAjandam() {
-  const isListem = state.ajandaSub === 'listem';
-  const savedEvs = state.events.filter((e) => state.savedEvents.includes(e.id));
-  const savedVns = state.sources.filter((s) => state.savedVenues.includes(s.id));
-  const trackedSource = state.alarms.sourceId ? state.sourcesById[state.alarms.sourceId] : null;
-  const trackedEvent = state.alarms.eventId ? state.events.find((e) => e.id === state.alarms.eventId) : null;
-
-  return `
-    <div class="segment">
-      <button class="segment-btn ${isListem ? 'active' : ''}" id="seg-listem">Listem</button>
-      <button class="segment-btn ${!isListem ? 'active' : ''}" id="seg-alarmlar">Alarmlar</button>
-    </div>
-    ${isListem ? `
-      ${(savedEvs.length === 0 && savedVns.length === 0)
-        ? `<div class="empty-box"><strong>Listem henüz boş</strong>Kaydettiğin etkinlikler ve gitmek istediğin mekânlar burada toplanır.</div>`
-        : `${savedEvs.length ? `<div class="section-meta"><span>Kaydedilen Etkinlikler (${savedEvs.length})</span></div><div class="card-list" style="margin-bottom:16px;">${savedEvs.map((ev) => renderEventCard(ev, { hideAlarm: true })).join('')}</div>` : ''}
-           ${savedVns.length ? `<div class="section-meta"><span>Kaydedilen Mekânlar (${savedVns.length})</span></div><div class="card-list">${savedVns.map((s) => renderVenueCard(s, { hideAlarm: true })).join('')}</div>` : ''}`}
-    ` : `
-      <div class="card" style="cursor:default;margin-bottom:14px;">
-        <div style="font-size:13.5px;font-weight:600;margin-bottom:4px;">Bildirim yaşı</div>
-        <div style="font-size:12px;color:#5C5A55;">Mekân ve ekip takiplerinde yalnızca seçili yaşlara uygun etkinlikler açıldığında bildirim gelir.</div>
-        <div class="age-grid-13">
-          ${Array.from({ length: 13 }, (_, age) => `<button class="age-num-btn ${state.alarms.ages.includes(age) ? 'active' : ''}" data-alarm-age="${age}">${age}</button>`).join('')}
-        </div>
-      </div>
-      <div class="section-meta"><span>Mekân / Ekip Takibi (${trackedSource ? '1/1' : '0/1'})</span></div>
-      ${trackedSource
-        ? `<div class="alarm-row" style="margin-bottom:14px;"><div class="alarm-left">${svgBell(true, '#1A1A1A')}<div><div class="alarm-title">${esc(trackedSource.kaynak_adi)}</div><div class="alarm-sub">${esc(trackedSource.semt)} · ${esc(trackedSource.yaka)}</div></div></div><button class="text-action-btn" id="btn-clear-src-alarm">Kapat</button></div>`
-        : `<div class="empty-box" style="padding:16px;margin-bottom:14px;">Mekânlar sekmesindeki zil ikonuna dokunarak 1 mekân veya ekip takip edebilirsin.</div>`}
-      <div class="section-meta"><span>Yaklaşan Etkinlik Takibi (${trackedEvent ? '1/1' : '0/1'})</span></div>
-      ${trackedEvent
-        ? `<div class="alarm-row" style="margin-bottom:16px;"><div class="alarm-left">${svgBell(true, '#1A1A1A')}<div><div class="alarm-title">${esc(trackedEvent.baslik)}</div><div class="alarm-sub">${esc(formatDateTr(trackedEvent.baslangic_zamani))}</div></div></div><button class="text-action-btn" id="btn-clear-ev-alarm">Kapat</button></div>`
-        : `<div class="empty-box" style="padding:16px;margin-bottom:16px;">Yakında açılacak bir etkinliğin zil ikonuna dokunarak kayıt açıldığı an bildirim alabilirsin.</div>`}
-      <button class="secondary-btn" id="btn-open-offer-from-alarms">Tüm mekân, ekip ve etkinlikleri takip et</button>
-    `}
-  `;
-}
-
-function renderSetupScreen() {
-  return `
-    <div class="setup-card">
-      <h2>Supabase Canlı Bağlantısı</h2>
-      <p>Gerçek verilerini doğrudan Supabase üzerinden okumak için Project URL ve açık <strong>Publishable</strong> anahtarını gir (bilgiler yalnızca bu tarayıcıda saklanır).</p>
-      <label class="field-label" for="init-url">Project URL</label>
-      <input class="text-input" id="init-url" type="text" value="${esc(state.config.url)}" placeholder="proje-id.supabase.co" />
-      <label class="field-label" for="init-key">Publishable Key</label>
-      <input class="text-input" id="init-key" type="password" value="${esc(state.config.key)}" placeholder="sb_publishable_... veya eyJ..." />
-      <div style="margin-top:14px;"><button class="primary-btn" id="btn-init-connect">Bağlan ve Verileri Yükle</button></div>
-    </div>
-  `;
-}
-
-function bindEvents() {
-  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
-  on('btn-init-connect', () => {
-    state.config = { url: document.getElementById('init-url').value.trim(), key: document.getElementById('init-key').value.trim() };
-    saveJson(LS_CONFIG, state.config);
-    fetchSupabaseData();
-  });
-
-  const currentView = state.viewStack.length > 0 ? state.viewStack[state.viewStack.length - 1] : null;
-  if (currentView) {
-    if (currentView.type === 'event') {
-      on('btn-toggle-cal', () => {
-        const menu = document.getElementById('cal-menu');
-        if (menu) menu.style.display = menu.style.display === 'none' ? 'grid' : 'none';
-      });
-      const ev = state.events.find((x) => x.id === currentView.id);
-      if (ev) on('btn-apple-cal', () => downloadAppleCalendar(ev));
-    } else if (currentView.type === 'venue') {
-      on('btn-show-all-venue-evs', () => { state.venueShowAllEvents = true; render(); });
-    } else if (currentView.type === 'account') {
-      on('btn-demo-login', () => showToast('E-posta koduyla giriş bir sonraki aşamada bağlanacak.'));
-      on('btn-kvkk', () => showToast('KVKK Aydınlatma Metni canlı çıkış öncesinde eklenecek.'));
-      on('btn-save-cfg', () => {
-        state.config = { url: document.getElementById('cfg-url').value.trim(), key: document.getElementById('cfg-key').value.trim() };
-        saveJson(LS_CONFIG, state.config);
-        state.viewStack = [];
-        fetchSupabaseData();
-      });
-      on('btn-clear-cfg', () => {
-        state.config = { url: '', key: '' }; state.sources = []; state.events = []; state.viewStack = [];
-        saveJson(LS_CONFIG, state.config);
-        render();
-      });
-    } else if (currentView.type === 'membership') {
-      on('plan-aylik', () => { state.selectedPlan = 'aylik'; render(); });
-      on('plan-yillik', () => { state.selectedPlan = 'yillik'; render(); });
-      on('btn-start-early', () => pushView({ type: 'early' }, true));
-    } else if (currentView.type === 'early') {
-      on('btn-early-ok', goBack);
-    } else if (currentView.type === 'swap') {
-      const d = currentView.data;
-      on('btn-swap-alarm', () => {
-        state.alarms[d.field] = d.id;
-        saveJson(LS_ALARMS, state.alarms);
-        goBack();
-        showToast(`Takip güncellendi: ${d.label}`, true);
-      });
-      on('btn-show-offer', () => openMembershipPage(true));
-    }
-    return;
-  }
-
-  document.querySelectorAll('[data-age]').forEach((b) => { b.onclick = () => { state.ageBand = b.dataset.age; render(); }; });
-  on('f-weekend', () => { state.weekendOnly = !state.weekendOnly; render(); });
-  on('f-acik', () => { state.statusFilter = state.statusFilter === 'kayit_acik' ? null : 'kayit_acik'; render(); });
-  on('f-yakinda', () => { state.statusFilter = state.statusFilter === 'yakinda' ? null : 'yakinda'; render(); });
-  on('f-free', () => { state.freeOnly = !state.freeOnly; render(); });
-  on('f-avrupa', () => { state.yakaFilter = state.yakaFilter === 'Avrupa' ? null : 'Avrupa'; render(); });
-  on('f-anadolu', () => { state.yakaFilter = state.yakaFilter === 'Anadolu' ? null : 'Anadolu'; render(); });
-  on('btn-secki-strip', () => { state.seckiOnly = !state.seckiOnly; render(); });
-  on('btn-reset-filters', () => { state.ageBand = 'all'; state.weekendOnly = false; state.statusFilter = null; state.freeOnly = false; state.yakaFilter = null; state.seckiOnly = false; render(); });
-
-  on('seg-sabit', () => { state.venueBlock = 'sabit'; state.venueCategory = null; render(); });
-  on('seg-program', () => { state.venueBlock = 'program'; state.mondayOpen = false; state.venueCategory = null; render(); });
-
-  const vSearch = document.getElementById('venue-search-input');
-  if (vSearch) {
-    vSearch.oninput = (e) => {
-      const pos = e.target.selectionStart;
-      state.venueQuery = e.target.value;
-      render();
-      const inp = document.getElementById('venue-search-input');
-      if (inp) {
-        inp.focus();
-        try { inp.setSelectionRange(pos, pos); } catch {}
-      }
-    };
-  }
-  on('btn-clear-vsearch', () => { state.venueQuery = ''; render(); });
-
-  on('vf-mon', () => { state.mondayOpen = !state.mondayOpen; render(); });
-  on('vf-avrupa', () => { state.venueYaka = state.venueYaka === 'Avrupa' ? null : 'Avrupa'; render(); });
-  on('vf-anadolu', () => { state.venueYaka = state.venueYaka === 'Anadolu' ? null : 'Anadolu'; render(); });
-  document.querySelectorAll('[data-vcat]').forEach((b) => { b.onclick = () => { state.venueCategory = state.venueCategory === b.dataset.vcat ? null : b.dataset.vcat; render(); }; });
-  on('btn-reset-vfilters', () => { state.mondayOpen = false; state.venueYaka = null; state.venueCategory = null; state.venueQuery = ''; render(); });
-
-  on('seg-listem', () => { state.ajandaSub = 'listem'; render(); });
-  on('seg-alarmlar', () => { state.ajandaSub = 'alarmlar'; render(); });
-  document.querySelectorAll('[data-alarm-age]').forEach((b) => {
-    b.onclick = () => {
-      const age = Number(b.dataset.alarmAge);
-      const idx = state.alarms.ages.indexOf(age);
-      if (idx >= 0) { if (state.alarms.ages.length > 1) state.alarms.ages.splice(idx, 1); }
-      else { state.alarms.ages.push(age); state.alarms.ages.sort((a, c) => a - c); }
-      saveJson(LS_ALARMS, state.alarms);
-      render();
-    };
-  });
-  on('btn-clear-src-alarm', () => { state.alarms.sourceId = null; saveJson(LS_ALARMS, state.alarms); showToast('Mekân takibi kapatıldı.'); render(); });
-  on('btn-clear-ev-alarm', () => { state.alarms.eventId = null; saveJson(LS_ALARMS, state.alarms); showToast('Etkinlik takibi kapatıldı.'); render(); });
-  on('btn-open-offer-from-alarms', () => openMembershipPage());
-}
-
-function render() {
-  const shell = document.getElementById('app-shell');
-  const main = document.getElementById('main-content');
-  const nav = document.getElementById('bottom-nav');
-  const currentView = state.viewStack.length > 0 ? state.viewStack[state.viewStack.length - 1] : null;
-
-  renderTopBar();
-  shell.classList.toggle('in-detail', Boolean(currentView));
-  nav.classList.toggle('hidden', Boolean(currentView));
-
-  if (!state.config.url || !state.config.key) { main.innerHTML = renderSetupScreen(); bindEvents(); return; }
-  let banners = '';
-  if (state.loading) banners += '<div class="empty-box" style="margin-bottom:12px;">Veriler Supabase üzerinden yükleniyor...</div>';
-  if (state.error) banners += `<div class="warn-box">Bağlantı hatası: ${esc(state.error)}<br><br><button class="mini-link" style="color:#B54834;" onclick="openAccountPage()">Bağlantı ayarlarını kontrol et</button></div>`;
-  if (state.rlsWarning) banners += '<div class="warn-box">Bağlantı başarılı ancak 0 satır döndü. Supabase üzerinde <strong>sources</strong> ve <strong>events</strong> tabloları için herkese açık okuma (SELECT) kuralını çalıştırdığından emin ol.</div>';
-
-  let body = '';
-  if (!state.loading) {
-    if (currentView) {
-      if (currentView.type === 'event') body = renderEventDetailPage(currentView.id);
-      else if (currentView.type === 'venue') body = renderVenueDetailPage(currentView.id);
-      else if (currentView.type === 'account') body = renderAccountPage();
-      else if (currentView.type === 'membership') body = renderMembershipPage();
-      else if (currentView.type === 'early') body = renderEarlyAccessPage();
-      else if (currentView.type === 'swap') body = renderSwapPage(currentView.data);
-    } else if (state.tab === 'etkinlikler') {
-      body = renderEtkinlikler();
-    } else if (state.tab === 'mekanlar') {
-      body = renderMekanlar();
-    } else {
-      body = renderAjandam();
-    }
-  }
-  main.innerHTML = banners + body;
-  bindEvents();
-}
-
-if (state.config.url && state.config.key) fetchSupabaseData();
-else render();
+        class="venue-
