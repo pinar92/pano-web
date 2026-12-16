@@ -170,6 +170,25 @@
       color: var(--muted);
       margin-top: 4px;
     }
+    .ai-status {
+      font-size: 12.5px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .ai-status.is-error {
+      background: var(--danger-soft);
+      border-color: #EBC2C2;
+      color: var(--danger);
+    }
+    .ai-status.is-ok {
+      background: var(--accent-soft);
+      border-color: #C3DEC9;
+      color: var(--accent);
+    }
     input[type="text"],
     input[type="url"],
     input[type="email"],
@@ -455,10 +474,11 @@
           <div class="ai-box">
             <label for="m-raw">Ham Duyuru Metni (Yapıştır &rarr; v1.1 Özet Üret)</label>
             <textarea id="m-raw" placeholder="Duyuru veya sosyal medya metnini buraya yapıştırın..."></textarea>
-            <div style="margin-top:8px;display:flex;gap:8px;align-items:center;justify-content:space-between;">
+            <div style="margin-top:8px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
               <button type="button" class="btn btn-sm" id="btn-m-ai">Gemini ile v1.1 Özet Üret</button>
-              <span class="hint" style="margin:0;">Başlık, açıklama ve dili doldurur.</span>
+              <span class="hint" style="margin:0;">Başlık, açıklama ve dili doldurur (isteğe bağlı).</span>
             </div>
+            <div id="m-ai-status" class="ai-status hidden"></div>
           </div>
 
           <form id="manual-form">
@@ -591,6 +611,7 @@
           <span class="hint" style="margin:0;">Mevcut başlık ve açıklamayı v1.1 kuralına göre temizle:</span>
           <button type="button" class="btn btn-sm" id="btn-e-ai">Gemini ile v1.1 Yeniden Özetle</button>
         </div>
+        <div id="e-ai-status" class="ai-status hidden"></div>
       </div>
 
       <form id="edit-form">
@@ -737,10 +758,10 @@
     (function () {
       const MANUAL_IDS = [8, 10, 11, 23, 27, 35, 39, 43, 48];
       const MULTI_VENUE_MANUAL_IDS = [43, 48];
-      const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-2.5-flash"];
+      const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen"];
       const V1_PROMPT = [
         "Sen 0-12 yaş çocuk etkinlikleri platformu Pano'nun editörüsün.",
-        "Verilen ham etkinlik bilgisini SADECE aşağıdaki v1.1 kurallarına göre JSON olarak düzenle:",
+        "Verilen ham etkinlik bilgisini SADECE aşağıdaki v1.1 kurallarına göre tek bir JSON nesnesi olarak düzenle:",
         "1. \"baslik\": Temiz, kısa etkinlik adı. Başlıktaki yaş grubu, bilet veya kurum tekrarı ifadelerini sil.",
         "2. \"aciklama\": Toplam en fazla 190 karakter, 1 veya en fazla 2 cümle olsun.",
         "   - Sakin, sade ve tutarlı geniş zaman kullan (\"yapar, üretir, katılır, izler, keşfeder\").",
@@ -780,7 +801,21 @@
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(toast._t);
-        toast._t = setTimeout(() => el.classList.remove("show"), 3000);
+        toast._t = setTimeout(() => el.classList.remove("show"), 3500);
+      }
+
+      function setAiStatus(elId, msg, kind) {
+        const el = $(elId);
+        if (!msg) {
+          el.classList.add("hidden");
+          el.textContent = "";
+          el.classList.remove("is-error", "is-ok");
+          return;
+        }
+        el.textContent = msg;
+        el.classList.remove("hidden", "is-error", "is-ok");
+        if (kind === "error") el.classList.add("is-error");
+        else if (kind === "ok") el.classList.add("is-ok");
       }
 
       function normalizeUrl(u) {
@@ -789,7 +824,14 @@
 
       function sourceName(s) {
         if (!s) return "Bilinmeyen Kaynak";
-        return s.ad || s.adi || s.isim || s.name || ("Kaynak #" + s.id);
+        return s.kaynak_adi || s.ad || s.adi || s.isim || s.name || ("Kaynak #" + s.id);
+      }
+
+      function isMultiVenueSource(id, s) {
+        if (MULTI_VENUE_MANUAL_IDS.includes(Number(id))) return true;
+        if (!s) return false;
+        const t = String(s.tur || s.alt_kategori || "").toLowerCase();
+        return t.includes("çoklu") || t.includes("coklu");
       }
 
       function toLocalInputValue(isoStr) {
@@ -848,15 +890,30 @@
         c.classList.toggle("over", len > 190);
       }
 
+      async function fetchWithTimeout(url, options, timeoutMs) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          return await fetch(url, Object.assign({}, options, { signal: ctrl.signal }));
+        } catch (err) {
+          if (err && err.name === "AbortError") {
+            throw new Error("Zaman aşımı (" + Math.round(timeoutMs / 1000) + " sn)");
+          }
+          throw err;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
       async function authRequest(path, body) {
-        const res = await fetch(state.url + path, {
+        const res = await fetchWithTimeout(state.url + path, {
           method: "POST",
           headers: {
             "apikey": state.key,
             "Content-Type": "application/json"
           },
           body: JSON.stringify(body)
-        });
+        }, 20000);
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           throw new Error(data.error_description || data.msg || data.message || ("HTTP " + res.status));
@@ -894,11 +951,11 @@
         if (options.body && !headers["Content-Type"]) {
           headers["Content-Type"] = "application/json";
         }
-        const res = await fetch(state.url + path, {
+        const res = await fetchWithTimeout(state.url + path, {
           method: options.method || "GET",
           headers,
           body: options.body ? JSON.stringify(options.body) : undefined
-        });
+        }, 20000);
         if (res.status === 204) return null;
         const text = await res.text();
         let data = null;
@@ -913,9 +970,9 @@
         return data;
       }
 
-      async function callGeminiV1(kaynakAdi, hamBaslik, hamMetin, varsayilanDil) {
+      async function callGeminiV1(kaynakAdi, hamBaslik, hamMetin, varsayilanDil, onStep) {
         if (!state.gemini) {
-          throw new Error("Önce sağ üstteki Ayarlar bölümünden Gemini API anahtarını ekle.");
+          throw new Error("Gemini API anahtarı kayıtlı değil. Sağ üstteki Ayarlar bölümünden ekleyin.");
         }
         const userText = [
           "Kaynak: " + kaynakAdi,
@@ -924,16 +981,16 @@
           "Ham Metin:\n" + String(hamMetin || "").slice(0, 2600)
         ].join("\n");
 
-        let lastErr = "Gemini yanıt vermedi.";
-        for (const model of GEMINI_MODELS) {
+        const errors = [];
+        for (let i = 0; i < GEMINI_MODELS.length; i++) {
+          const model = GEMINI_MODELS[i];
+          if (onStep) onStep(`Gemini deneniyor (${i + 1}/${GEMINI_MODELS.length}: ${model})...`);
           try {
-            const endpoint = "https" + "://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
-            const res = await fetch(endpoint, {
+            const endpoint = "https" + "://generativelanguage.googleapis.com/v1beta/models/"
+              + model + ":generateContent?key=" + encodeURIComponent(state.gemini);
+            const res = await fetchWithTimeout(endpoint, {
               method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "x-goog-api-key": state.gemini
-              },
+              headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 systemInstruction: { parts: [{ text: V1_PROMPT }] },
                 contents: [{ role: "user", parts: [{ text: userText }] }],
@@ -942,10 +999,15 @@
                   maxOutputTokens: 1024
                 }
               })
-            });
+            }, 18000);
+
             if (!res.ok) {
               const errData = await res.json().catch(() => ({}));
-              lastErr = (errData.error && errData.error.message) || ("HTTP " + res.status);
+              const errMsg = (errData.error && errData.error.message) || ("HTTP " + res.status);
+              errors.push(`${model}: ${errMsg}`);
+              if (res.status === 400 || res.status === 403) {
+                throw new Error("API anahtarı reddedildi: " + errMsg);
+              }
               continue;
             }
             const data = await res.json();
@@ -963,11 +1025,13 @@
                 dil: ["Türkçe", "İngilizce", "İngilizce / Türkçe"].includes(obj.dil) ? obj.dil : (varsayilanDil || "Türkçe")
               };
             }
+            errors.push(`${model}: Boş veya eksik JSON yanıtı`);
           } catch (e) {
-            lastErr = e.message || String(e);
+            if (String(e.message || "").startsWith("API anahtarı reddedildi")) throw e;
+            errors.push(`${model}: ${e.message || String(e)}`);
           }
         }
-        throw new Error(lastErr);
+        throw new Error(errors.join(" | ") || "Gemini yanıt vermedi.");
       }
 
       async function loadData() {
@@ -989,11 +1053,13 @@
         const prev = sel.value;
         sel.innerHTML = "";
         const manualSources = state.sources.filter((s) => MANUAL_IDS.includes(Number(s.id)));
-        const list = manualSources.length ? manualSources : state.sources;
+        const list = (manualSources.length ? manualSources : state.sources).slice().sort((a, b) =>
+          sourceName(a).localeCompare(sourceName(b), "tr")
+        );
         list.forEach((s) => {
           const opt = document.createElement("option");
           opt.value = s.id;
-          opt.textContent = `[#${s.id}] ${sourceName(s)}`;
+          opt.textContent = `${sourceName(s)} (#${s.id})`;
           sel.appendChild(opt);
         });
         if (prev && list.some((s) => String(s.id) === String(prev))) {
@@ -1005,7 +1071,7 @@
       function onManualSourceChange() {
         const id = Number($("m-source").value);
         const s = state.sourcesMap[id];
-        const isMulti = MULTI_VENUE_MANUAL_IDS.includes(id) || (s && s.sabit_mekan === false);
+        const isMulti = isMultiVenueSource(id, s);
         $("m-ext-location").classList.toggle("hidden", !isMulti);
         if (s) {
           $("m-semt").value = s.semt || "";
@@ -1070,7 +1136,7 @@
                 <div>${statusPill}${seckiPill}</div>
               </div>
               <div class="event-meta">
-                [#${e.source_id}] ${escapeHtml(sName)} &middot; ${escapeHtml(formatDisplayDate(e.baslangic_zamani))} &middot; ${e.min_yas ?? "?"}-${e.max_yas ?? "?"} yaş &middot; ${escapeHtml(e.ucret_metni || "Ücret belirsiz")} &middot; ${escapeHtml(e.semt || "-")}
+                ${escapeHtml(sName)} &middot; ${escapeHtml(formatDisplayDate(e.baslangic_zamani))} &middot; ${e.min_yas ?? "?"}-${e.max_yas ?? "?"} yaş &middot; ${escapeHtml(e.ucret_metni || "Ücret belirsiz")} &middot; ${escapeHtml(e.semt || "-")}
               </div>
               <p class="event-desc">${escapeHtml(e.aciklama || "")}</p>
               <div class="event-actions">
@@ -1133,6 +1199,7 @@
         const ev = state.events.find((x) => String(x.id) === String(eventId));
         if (!ev) return;
         state.editingEvent = ev;
+        setAiStatus("e-ai-status", "", "");
         $("e-id").value = ev.id;
         $("e-baslik").value = ev.baslik || "";
         $("e-aciklama").value = ev.aciklama || "";
@@ -1307,21 +1374,27 @@
       $("btn-m-ai").addEventListener("click", async () => {
         const raw = $("m-raw").value.trim();
         const hamBaslik = $("m-baslik").value.trim();
-        if (!raw && !hamBaslik) return toast("Önce ham duyuru metnini yapıştır.");
+        if (!raw && !hamBaslik) {
+          setAiStatus("m-ai-status", "Önce ham duyuru metnini yapıştır.", "error");
+          return;
+        }
         const id = Number($("m-source").value);
         const sName = sourceName(state.sourcesMap[id]);
         const btn = $("btn-m-ai");
         btn.disabled = true;
         btn.textContent = "Özetleniyor...";
+        setAiStatus("m-ai-status", "Gemini bağlantısı kuruluyor...", "");
         try {
-          const out = await callGeminiV1(sName, hamBaslik, raw, $("m-dil").value);
+          const out = await callGeminiV1(sName, hamBaslik, raw, $("m-dil").value, (step) => {
+            setAiStatus("m-ai-status", step, "");
+          });
           $("m-baslik").value = out.baslik;
           $("m-aciklama").value = out.aciklama;
           $("m-dil").value = out.dil;
           updateCounter("m-aciklama", "m-counter");
-          toast("v1.1 özeti dolduruldu.");
+          setAiStatus("m-ai-status", "v1.1 özeti dolduruldu. Kontrol edip kaydedebilirsiniz.", "ok");
         } catch (err) {
-          toast("Özet hatası: " + err.message);
+          setAiStatus("m-ai-status", "Özet alınamadı: " + err.message, "error");
         } finally {
           btn.disabled = false;
           btn.textContent = "Gemini ile v1.1 Özet Üret";
@@ -1334,15 +1407,18 @@
         const btn = $("btn-e-ai");
         btn.disabled = true;
         btn.textContent = "Özetleniyor...";
+        setAiStatus("e-ai-status", "Gemini bağlantısı kuruluyor...", "");
         try {
-          const out = await callGeminiV1(sName, $("e-baslik").value.trim(), $("e-aciklama").value.trim(), $("e-dil").value);
+          const out = await callGeminiV1(sName, $("e-baslik").value.trim(), $("e-aciklama").value.trim(), $("e-dil").value, (step) => {
+            setAiStatus("e-ai-status", step, "");
+          });
           $("e-baslik").value = out.baslik;
           $("e-aciklama").value = out.aciklama;
           $("e-dil").value = out.dil;
           updateCounter("e-aciklama", "e-counter");
-          toast("v1.1 özeti yenilendi. Kaydetmeyi unutma.");
+          setAiStatus("e-ai-status", "v1.1 özeti yenilendi. Değişiklikleri kaydetmeyi unutmayın.", "ok");
         } catch (err) {
-          toast("Özet hatası: " + err.message);
+          setAiStatus("e-ai-status", "Özet alınamadı: " + err.message, "error");
         } finally {
           btn.disabled = false;
           btn.textContent = "Gemini ile v1.1 Yeniden Özetle";
@@ -1353,7 +1429,7 @@
         e.preventDefault();
         const sourceId = Number($("m-source").value);
         const src = state.sourcesMap[sourceId];
-        const isMulti = MULTI_VENUE_MANUAL_IDS.includes(sourceId) || (src && src.sabit_mekan === false);
+        const isMulti = isMultiVenueSource(sourceId, src);
 
         const ucretRaw = $("m-ucret").value.trim();
         const ucretsiz = ucretRaw.toLowerCase() === "ücretsiz" || ucretRaw.toLowerCase() === "ucretsiz";
@@ -1376,7 +1452,7 @@
           aciklama: $("m-aciklama").value.trim(),
           baslangic_zamani: toIsoIstanbul($("m-zaman").value),
           durum: $("m-durum").value,
-          kayit_url: $("m-url").value.trim() || (src && src.web_url) || null,
+          kayit_url: $("m-url").value.trim() || null,
           ucretsiz,
           ucret_metni: ucretRaw || null,
           min_yas: Number($("m-min-yas").value),
@@ -1396,6 +1472,7 @@
           });
           $("manual-form").reset();
           $("m-raw").value = "";
+          setAiStatus("m-ai-status", "", "");
           $("m-yayinda").checked = true;
           updateCounter("m-aciklama", "m-counter");
           onManualSourceChange();
