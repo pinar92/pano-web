@@ -44,6 +44,10 @@ button, input { font-family: inherit; }
   padding-bottom: calc(32px + env(safe-area-inset-bottom));
 }
 
+.app-shell.in-secki {
+  background: var(--secki-bg);
+}
+
 .top-bar {
   position: sticky;
   top: 0;
@@ -55,6 +59,11 @@ button, input { font-family: inherit; }
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.app-shell.in-secki .top-bar {
+  background: var(--secki-bg);
+  border-bottom-color: rgba(122, 91, 31, 0.18);
 }
 
 .brand-title { font-size: 16.5px; font-weight: 500; letter-spacing: -0.015em; color: var(--text-main); margin: 0; line-height: 1.25; }
@@ -141,12 +150,62 @@ main { flex: 1; padding: 12px 16px 20px; }
 .filter-chip.active-yakinda { background: var(--yakinda-bg); border-color: var(--yakinda-text); color: var(--yakinda-text); }
 
 .secki-strip {
-  width: 100%; padding: 10px 13px; border-radius: 12px; border: 1px solid rgba(122, 91, 31, 0.22);
-  background: var(--secki-bg); color: var(--secki-text);
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  margin-bottom: 14px; cursor: pointer; text-align: left; font-size: 12.5px; font-weight: 500;
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(122, 91, 31, 0.24);
+  background: var(--secki-bg);
+  color: var(--secki-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 500;
 }
-.secki-strip.active { border-color: var(--secki-text); box-shadow: inset 0 0 0 1px var(--secki-text); }
+.secki-strip:active {
+  background: #EDE3C9;
+}
+.secki-strip-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.secki-page-hero {
+  padding: 4px 2px 14px;
+}
+.secki-page-kicker {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--secki-text);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.secki-page-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin: 0 0 6px;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.secki-page-sub {
+  font-size: 13px;
+  color: var(--secki-text);
+  margin: 0;
+  line-height: 1.48;
+}
+
+.secki-card {
+  border-color: rgba(122, 91, 31, 0.22);
+}
 
 .section-meta { display: flex; align-items: center; justify-content: space-between; margin: 4px 2px 10px; font-size: 12px; color: var(--text-sec); }
 .section-divider-label { margin: 18px 2px 10px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 12px; font-weight: 500; color: var(--text-sec); }
@@ -288,11 +347,75 @@ main { flex: 1; padding: 12px 16px 20px; }
 }
 .grouped-ev-card:active { background: #E9E6DD; }
 
-.hazirlik-box { background: var(--secki-bg); color: var(--secki-text); border-radius: 14px; padding: 14px; margin: 10px 0; border: 1px solid rgba(122, 91, 31, 0.2); }
-.hazirlik-box h4 { font-size: 12.5px; font-weight: 600; margin: 0 0 8px; color: var(--secki-text); }
-.hazirlik-box ul { margin: 0 0 10px; padding-left: 18px; font-size: 13px; color: var(--text-main); }
-.hazirlik-box li { margin-bottom: 5px; }
-.book-rec { display: flex; align-items: flex-start; gap: 9px; padding-top: 9px; border-top: 1px solid rgba(122, 91, 31, 0.2); font-size: 13px; color: var(--text-main); }
+.hazirlik-box {
+  background: var(--secki-bg);
+  color: var(--secki-text);
+  border-radius: 16px;
+  padding: 15px;
+  margin: 10px 0;
+  border: 1px solid rgba(122, 91, 31, 0.24);
+}
+.hazirlik-box h4 {
+  font-size: 12.5px;
+  font-weight: 600;
+  margin: 0 0 9px;
+  color: var(--secki-text);
+}
+.hazirlik-box ul {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--text-main);
+  line-height: 1.5;
+}
+.hazirlik-box li { margin-bottom: 6px; }
+
+.book-rec-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: var(--bg-card);
+  border: 1px solid rgba(122, 91, 31, 0.24);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.book-rec-card.on-card {
+  margin-top: 11px;
+  background: var(--secki-bg);
+  border-color: rgba(122, 91, 31, 0.22);
+}
+.book-icon-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--secki-bg);
+  color: var(--secki-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.book-rec-card.on-card .book-icon-badge {
+  background: var(--bg-card);
+}
+.book-rec-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--secki-text);
+  letter-spacing: 0.015em;
+  margin-bottom: 1px;
+}
+.book-rec-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-main);
+  line-height: 1.3;
+}
+.book-rec-author {
+  font-size: 12px;
+  color: var(--text-sec);
+  line-height: 1.3;
+}
 
 .cta-stack { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 4px; }
 .cal-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
