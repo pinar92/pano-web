@@ -253,20 +253,16 @@ function goBack() {
 function openEventDetail(evId, replaceTop = false) {
   pushView({ type: 'event', id: evId }, replaceTop);
 }
-
 function openVenueDetail(srcId) {
   state.venueShowAllEvents = false;
   pushView({ type: 'venue', id: srcId });
 }
-
 function openSeckiPage() {
   pushView({ type: 'secki' });
 }
-
 function openAccountPage() {
   pushView({ type: 'account' });
 }
-
 function openMembershipPage(replaceTop = false) {
   pushView({ type: 'membership' }, replaceTop);
 }
@@ -875,4 +871,224 @@ function renderMekanlar() {
     <div class="venue-search-wrap">
       <span class="venue-search-icon">${svgSearch()}</span>
       <input
-        class="venue-
+        class="venue-search-input"
+        id="venue-search-input"
+        type="search"
+        value="${esc(state.venueQuery)}"
+        placeholder="${isSabit ? 'Mekân veya semt ara...' : 'Program veya ekip ara...'}"
+        autocomplete="off"
+      />
+      ${state.venueQuery ? '<button class="venue-search-clear" id="btn-clear-vsearch" aria-label="Aramayı temizle">&times;</button>' : ''}
+    </div>
+    <div class="chip-row">
+      ${isSabit ? `<button class="filter-chip ${state.mondayOpen ? 'active' : ''}" id="vf-mon">Pazartesi Açık</button>` : ''}
+      <button class="filter-chip ${state.venueYaka === 'Avrupa' ? 'active' : ''}" id="vf-avrupa">Avrupa</button>
+      <button class="filter-chip ${state.venueYaka === 'Anadolu' ? 'active' : ''}" id="vf-anadolu">Anadolu</button>
+      ${categories.map((cat) => `<button class="filter-chip ${state.venueCategory === cat ? 'active' : ''}" data-vcat="${esc(cat)}">${esc(cat)}</button>`).join('')}
+    </div>
+    <div class="section-meta">
+      <span>${filtered.length} kaynak</span>
+      ${(state.mondayOpen || state.venueYaka || state.venueCategory || state.venueQuery) ? '<button class="mini-link" id="btn-reset-vfilters">Filtreleri temizle</button>' : ''}
+    </div>
+    ${filtered.length === 0
+      ? `<div class="empty-box"><strong>Eşleşen mekân bulunamadı</strong>Aramayı veya seçili filtreleri temizleyerek tüm kaynakları görebilirsin.</div>`
+      : `<div class="card-list">${filtered.map((s) => renderVenueCard(s)).join('')}</div>`}
+  `;
+}
+
+function renderAjandam() {
+  const isListem = state.ajandaSub === 'listem';
+  const savedEvs = state.events.filter((e) => state.savedEvents.includes(e.id));
+  const savedVns = state.sources.filter((s) => state.savedVenues.includes(s.id));
+  const trackedSource = state.alarms.sourceId ? state.sourcesById[state.alarms.sourceId] : null;
+  const trackedEvent = state.alarms.eventId ? state.events.find((e) => e.id === state.alarms.eventId) : null;
+
+  return `
+    <div class="segment">
+      <button class="segment-btn ${isListem ? 'active' : ''}" id="seg-listem">Listem</button>
+      <button class="segment-btn ${!isListem ? 'active' : ''}" id="seg-alarmlar">Alarmlar</button>
+    </div>
+    ${isListem ? `
+      ${(savedEvs.length === 0 && savedVns.length === 0)
+        ? `<div class="empty-box"><strong>Listem henüz boş</strong>Kaydettiğin etkinlikler ve gitmek istediğin mekânlar burada toplanır.</div>`
+        : `${savedEvs.length ? `<div class="section-meta"><span>Kaydedilen Etkinlikler (${savedEvs.length})</span></div><div class="card-list" style="margin-bottom:16px;">${savedEvs.map((ev) => renderEventCard(ev, { hideAlarm: true })).join('')}</div>` : ''}
+           ${savedVns.length ? `<div class="section-meta"><span>Kaydedilen Mekânlar (${savedVns.length})</span></div><div class="card-list">${savedVns.map((s) => renderVenueCard(s, { hideAlarm: true })).join('')}</div>` : ''}`}
+    ` : `
+      <div class="card" style="cursor:default;margin-bottom:14px;">
+        <div style="font-size:13.5px;font-weight:600;margin-bottom:4px;">Bildirim yaşı</div>
+        <div style="font-size:12px;color:#5C5A55;">Mekân ve ekip takiplerinde yalnızca seçili yaşlara uygun etkinlikler açıldığında bildirim gelir.</div>
+        <div class="age-grid-13">
+          ${Array.from({ length: 13 }, (_, age) => `<button class="age-num-btn ${state.alarms.ages.includes(age) ? 'active' : ''}" data-alarm-age="${age}">${age}</button>`).join('')}
+        </div>
+      </div>
+      <div class="section-meta"><span>Mekân / Ekip Takibi (${trackedSource ? '1/1' : '0/1'})</span></div>
+      ${trackedSource
+        ? `<div class="alarm-row" style="margin-bottom:14px;"><div class="alarm-left">${svgBell(true, '#1A1A1A')}<div><div class="alarm-title">${esc(trackedSource.kaynak_adi)}</div><div class="alarm-sub">${esc(trackedSource.semt)} · ${esc(trackedSource.yaka)}</div></div></div><button class="text-action-btn" id="btn-clear-src-alarm">Kapat</button></div>`
+        : `<div class="empty-box" style="padding:16px;margin-bottom:14px;">Mekânlar sekmesindeki zil ikonuna dokunarak 1 mekân veya ekip takip edebilirsin.</div>`}
+      <div class="section-meta"><span>Yaklaşan Etkinlik Takibi (${trackedEvent ? '1/1' : '0/1'})</span></div>
+      ${trackedEvent
+        ? `<div class="alarm-row" style="margin-bottom:16px;"><div class="alarm-left">${svgBell(true, '#1A1A1A')}<div><div class="alarm-title">${esc(trackedEvent.baslik)}</div><div class="alarm-sub">${esc(formatDateTr(trackedEvent.baslangic_zamani))}</div></div></div><button class="text-action-btn" id="btn-clear-ev-alarm">Kapat</button></div>`
+        : `<div class="empty-box" style="padding:16px;margin-bottom:16px;">Yakında açılacak bir etkinliğin zil ikonuna dokunarak kayıt açıldığı an bildirim alabilirsin.</div>`}
+      <button class="secondary-btn" id="btn-open-offer-from-alarms">Tüm mekân, ekip ve etkinlikleri takip et</button>
+    `}
+  `;
+}
+
+function renderSetupScreen() {
+  return `
+    <div class="setup-card">
+      <h2>Supabase Canlı Bağlantısı</h2>
+      <p>Gerçek verilerini doğrudan Supabase üzerinden okumak için Project URL ve açık <strong>Publishable</strong> anahtarını gir (bilgiler yalnızca bu tarayıcıda saklanır).</p>
+      <label class="field-label" for="init-url">Project URL</label>
+      <input class="text-input" id="init-url" type="text" value="${esc(state.config.url)}" placeholder="proje-id.supabase.co" />
+      <label class="field-label" for="init-key">Publishable Key</label>
+      <input class="text-input" id="init-key" type="password" value="${esc(state.config.key)}" placeholder="sb_publishable_... veya eyJ..." />
+      <div style="margin-top:14px;"><button class="primary-btn" id="btn-init-connect">Bağlan ve Verileri Yükle</button></div>
+    </div>
+  `;
+}
+
+function bindEvents() {
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+  on('btn-init-connect', () => {
+    state.config = { url: document.getElementById('init-url').value.trim(), key: document.getElementById('init-key').value.trim() };
+    saveJson(LS_CONFIG, state.config);
+    fetchSupabaseData();
+  });
+
+  const currentView = state.viewStack.length > 0 ? state.viewStack[state.viewStack.length - 1] : null;
+  if (currentView) {
+    if (currentView.type === 'event') {
+      on('btn-toggle-cal', () => {
+        const menu = document.getElementById('cal-menu');
+        if (menu) menu.style.display = menu.style.display === 'none' ? 'grid' : 'none';
+      });
+      const ev = state.events.find((x) => x.id === currentView.id);
+      if (ev) on('btn-apple-cal', () => downloadAppleCalendar(ev));
+    } else if (currentView.type === 'venue') {
+      on('btn-show-all-venue-evs', () => { state.venueShowAllEvents = true; render(); });
+    } else if (currentView.type === 'account') {
+      on('btn-demo-login', () => showToast('E-posta koduyla giriş bir sonraki aşamada bağlanacak.'));
+      on('btn-kvkk', () => showToast('KVKK Aydınlatma Metni canlı çıkış öncesinde eklenecek.'));
+      on('btn-save-cfg', () => {
+        state.config = { url: document.getElementById('cfg-url').value.trim(), key: document.getElementById('cfg-key').value.trim() };
+        saveJson(LS_CONFIG, state.config);
+        state.viewStack = [];
+        fetchSupabaseData();
+      });
+      on('btn-clear-cfg', () => {
+        state.config = { url: '', key: '' }; state.sources = []; state.events = []; state.viewStack = [];
+        saveJson(LS_CONFIG, state.config);
+        render();
+      });
+    } else if (currentView.type === 'membership') {
+      on('plan-aylik', () => { state.selectedPlan = 'aylik'; render(); });
+      on('plan-yillik', () => { state.selectedPlan = 'yillik'; render(); });
+      on('btn-start-early', () => pushView({ type: 'early' }, true));
+    } else if (currentView.type === 'early') {
+      on('btn-early-ok', goBack);
+    } else if (currentView.type === 'swap') {
+      const d = currentView.data;
+      on('btn-swap-alarm', () => {
+        state.alarms[d.field] = d.id;
+        saveJson(LS_ALARMS, state.alarms);
+        goBack();
+        showToast(`Takip güncellendi: ${d.label}`, true);
+      });
+      on('btn-show-offer', () => openMembershipPage(true));
+    }
+    return;
+  }
+
+  document.querySelectorAll('[data-age]').forEach((b) => { b.onclick = () => { state.ageBand = b.dataset.age; render(); }; });
+  on('f-weekend', () => { state.weekendOnly = !state.weekendOnly; render(); });
+  on('f-acik', () => { state.statusFilter = state.statusFilter === 'kayit_acik' ? null : 'kayit_acik'; render(); });
+  on('f-yakinda', () => { state.statusFilter = state.statusFilter === 'yakinda' ? null : 'yakinda'; render(); });
+  on('f-free', () => { state.freeOnly = !state.freeOnly; render(); });
+  on('f-avrupa', () => { state.yakaFilter = state.yakaFilter === 'Avrupa' ? null : 'Avrupa'; render(); });
+  on('f-anadolu', () => { state.yakaFilter = state.yakaFilter === 'Anadolu' ? null : 'Anadolu'; render(); });
+  on('btn-secki-strip', openSeckiPage);
+  on('btn-reset-filters', () => { state.ageBand = 'all'; state.weekendOnly = false; state.statusFilter = null; state.freeOnly = false; state.yakaFilter = null; render(); });
+
+  on('seg-sabit', () => { state.venueBlock = 'sabit'; state.venueCategory = null; render(); });
+  on('seg-program', () => { state.venueBlock = 'program'; state.mondayOpen = false; state.venueCategory = null; render(); });
+
+  const vSearch = document.getElementById('venue-search-input');
+  if (vSearch) {
+    vSearch.oninput = (e) => {
+      const pos = e.target.selectionStart;
+      state.venueQuery = e.target.value;
+      render();
+      const inp = document.getElementById('venue-search-input');
+      if (inp) {
+        inp.focus();
+        try { inp.setSelectionRange(pos, pos); } catch {}
+      }
+    };
+  }
+  on('btn-clear-vsearch', () => { state.venueQuery = ''; render(); });
+
+  on('vf-mon', () => { state.mondayOpen = !state.mondayOpen; render(); });
+  on('vf-avrupa', () => { state.venueYaka = state.venueYaka === 'Avrupa' ? null : 'Avrupa'; render(); });
+  on('vf-anadolu', () => { state.venueYaka = state.venueYaka === 'Anadolu' ? null : 'Anadolu'; render(); });
+  document.querySelectorAll('[data-vcat]').forEach((b) => { b.onclick = () => { state.venueCategory = state.venueCategory === b.dataset.vcat ? null : b.dataset.vcat; render(); }; });
+  on('btn-reset-vfilters', () => { state.mondayOpen = false; state.venueYaka = null; state.venueCategory = null; state.venueQuery = ''; render(); });
+
+  on('seg-listem', () => { state.ajandaSub = 'listem'; render(); });
+  on('seg-alarmlar', () => { state.ajandaSub = 'alarmlar'; render(); });
+  document.querySelectorAll('[data-alarm-age]').forEach((b) => {
+    b.onclick = () => {
+      const age = Number(b.dataset.alarmAge);
+      const idx = state.alarms.ages.indexOf(age);
+      if (idx >= 0) { if (state.alarms.ages.length > 1) state.alarms.ages.splice(idx, 1); }
+      else { state.alarms.ages.push(age); state.alarms.ages.sort((a, c) => a - c); }
+      saveJson(LS_ALARMS, state.alarms);
+      render();
+    };
+  });
+  on('btn-clear-src-alarm', () => { state.alarms.sourceId = null; saveJson(LS_ALARMS, state.alarms); showToast('Mekân takibi kapatıldı.'); render(); });
+  on('btn-clear-ev-alarm', () => { state.alarms.eventId = null; saveJson(LS_ALARMS, state.alarms); showToast('Etkinlik takibi kapatıldı.'); render(); });
+  on('btn-open-offer-from-alarms', () => openMembershipPage());
+}
+
+function render() {
+  const shell = document.getElementById('app-shell');
+  const main = document.getElementById('main-content');
+  const nav = document.getElementById('bottom-nav');
+  const currentView = state.viewStack.length > 0 ? state.viewStack[state.viewStack.length - 1] : null;
+
+  renderTopBar();
+  shell.classList.toggle('in-detail', Boolean(currentView));
+  shell.classList.toggle('in-secki', Boolean(currentView && currentView.type === 'secki'));
+  nav.classList.toggle('hidden', Boolean(currentView));
+
+  if (!state.config.url || !state.config.key) { main.innerHTML = renderSetupScreen(); bindEvents(); return; }
+  let banners = '';
+  if (state.loading) banners += '<div class="empty-box" style="margin-bottom:12px;">Veriler Supabase üzerinden yükleniyor...</div>';
+  if (state.error) banners += `<div class="warn-box">Bağlantı hatası: ${esc(state.error)}<br><br><button class="mini-link" style="color:#B54834;" onclick="openAccountPage()">Bağlantı ayarlarını kontrol et</button></div>`;
+  if (state.rlsWarning) banners += '<div class="warn-box">Bağlantı başarılı ancak 0 satır döndü. Supabase üzerinde <strong>sources</strong> ve <strong>events</strong> tabloları için herkese açık okuma (SELECT) kuralını çalıştırdığından emin ol.</div>';
+
+  let body = '';
+  if (!state.loading) {
+    if (currentView) {
+      if (currentView.type === 'secki') body = renderSeckiPage();
+      else if (currentView.type === 'event') body = renderEventDetailPage(currentView.id);
+      else if (currentView.type === 'venue') body = renderVenueDetailPage(currentView.id);
+      else if (currentView.type === 'account') body = renderAccountPage();
+      else if (currentView.type === 'membership') body = renderMembershipPage();
+      else if (currentView.type === 'early') body = renderEarlyAccessPage();
+      else if (currentView.type === 'swap') body = renderSwapPage(currentView.data);
+    } else if (state.tab === 'etkinlikler') {
+      body = renderEtkinlikler();
+    } else if (state.tab === 'mekanlar') {
+      body = renderMekanlar();
+    } else {
+      body = renderAjandam();
+    }
+  }
+  main.innerHTML = banners + body;
+  bindEvents();
+}
+
+if (state.config.url && state.config.key) fetchSupabaseData();
+else render();
