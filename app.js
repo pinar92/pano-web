@@ -12,10 +12,14 @@ window.onerror = function (msg, src, line) {
   document.head.appendChild(link);
 })();
 
-const LS_CONFIG = 'pano_supabase_cfg_v1';
+const SUPABASE_URL = 'https://pwenwxotubnuqwsijobl.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_EDgf6Ul13NIlZzR01E8L_A_6IUOLnIL';
+
 const LS_SAVED_EVENTS = 'pano_saved_events_v1';
 const LS_SAVED_VENUES = 'pano_saved_venues_v1';
 const LS_ALARMS = 'pano_alarms_v1';
+const LS_SESSION = 'pano_auth_session_v1';
+const LS_PLAN = 'pano_early_plan_v1';
 
 const AGE_BANDS = [
   { id: 'all', label: 'Tümü', min: 0, max: 12 },
@@ -49,20 +53,35 @@ const state = {
   ajandaSub: 'listem',
   savedEvents: loadJson(LS_SAVED_EVENTS, []),
   savedVenues: loadJson(LS_SAVED_VENUES, []),
-  alarms: loadJson(LS_ALARMS, { sourceId: null, eventId: null, ages: [4, 5, 6] }),
-  config: loadJson(LS_CONFIG, { url: '', key: '' }),
+  alarms: normalizeAlarms(loadJson(LS_ALARMS, { sourceId: null, eventId: null, ages: [4, 5, 6] })),
+  session: loadJson(LS_SESSION, null),
+  profile: null,
+  earlyAccessActive: Boolean(loadJson(LS_PLAN, null)),
+  otpStep: 'email', // 'email' | 'code'
+  otpEmail: '',
+  otpCode: '',
+  otpBusy: false,
+  otpMessage: '',
+  otpError: '',
+  kvkkAccepted: true,
 };
+
+function normalizeAlarms(raw) {
+  const ages = Array.isArray(raw?.ages) && raw.ages.length > 0
+    ? raw.ages.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 12)
+    : [4, 5, 6];
+  return {
+    sourceId: raw?.sourceId ?? null,
+    eventId: raw?.eventId ?? null,
+    ages: ages.length ? ages : [4, 5, 6],
+  };
+}
 
 function loadJson(key, fallback) {
   try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch { return fallback; }
 }
 function saveJson(key, val) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
-}
-function normalizeBaseUrl(raw) {
-  let u = String(raw || '').trim().replace(/\/+$/, '');
-  if (u && !/^https?:\/\//i.test(u)) u = 'https' + '://' + u;
-  return u;
 }
 function trLower(str) {
   return String(str || '').toLocaleLowerCase('tr-TR');
@@ -108,6 +127,474 @@ function isThisWeekend(iso) {
   const sunEnd = new Date(satStart);
   sunEnd.setDate(satStart.getDate() + 2);
   return d >= satStart && d < sunEnd;
+}
+
+function getUserId() {
+  return state.session?.user?.id || null;
+}
+
+function getAuthHeaders(includeJson = false) {
+  const headers = {
+    apikey: SUPABASE_PUBLISHABLE_KEY,
+    Accept: 'application/json',
+  };
+  const token = state.session?.access_token;
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  if (includeJson) {
+    headers['Content-Type'] = 'application/json';
+  }
+  return headers;
+}
+
+function consumeUrlAuthHash() {
+  const hash = window.location.hash || '';
+  if (!hash.includes('access_token=')) return false;
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  const accessToken = params.get('access_token');
+  const refreshToken = params.get('refresh_token') || '';
+  const expiresAt = Number(params.get('expires_at') || 0);
+  if (!accessToken) return false;
+  state.session = {
+    access_token: accessToken,
+    refresh_token: refreshToken,
+    expires_at: expiresAt,
+    user: { id: null, email: '' },
+  };
+  saveJson(LS_SESSION, state.session);
+  try {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  } catch {}
+  return true;
+}
+
+async function refreshSessionIfNeeded() {
+  if (!state.session) return false;
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (state.session.expires_at && state.session.expires_at - nowSec > 45 && state.session.user?.id) {
+    return true;
+  }
+  if (!state.session.refresh_token) return Boolean(state.session.access_token);
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ refresh_token: state.session.refresh_token }),
+    });
+    if (!res.ok) {
+      state.session = null;
+      saveJson(LS_SESSION, null);
+      return false;
+    }
+    const data = await res.json();
+    state.session = {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token || state.session.refresh_token,
+      expires_at: data.expires_at || 0,
+      user: data.user || state.session.user,
+    };
+    saveJson(LS_SESSION, state.session);
+    return true;
+  } catch {
+    return Boolean(state.session.access_token);
+  }
+}
+
+async function fetchCurrentUser() {
+  if (!state.session?.access_token) return null;
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: {
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      Authorization: `Bearer ${state.session.access_token}`,
+    },
+  });
+  if (!res.ok) {
+    if (res.status === 401) {
+      const ok = await refreshSessionIfNeeded();
+      if (!ok) return null;
+      const retry = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+        headers: {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${state.session.access_token}`,
+        },
+      });
+      if (!retry.ok) return null;
+      const u2 = await retry.json();
+      state.session.user = u2;
+      saveJson(LS_SESSION, state.session);
+      return u2;
+    }
+    return null;
+  }
+  const u = await res.json();
+  state.session.user = u;
+  saveJson(LS_SESSION, state.session);
+  return u;
+}
+
+async function sendOtpCode(email) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    return { ok: false, error: 'Geçerli bir e-posta adresi gir.' };
+  }
+  state.otpBusy = true;
+  state.otpError = '';
+  state.otpMessage = '';
+  render();
+
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/otp`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email: cleanEmail,
+        create_user: true,
+        options: {
+          shouldCreateUser: true,
+          emailRedirectTo: window.location.origin + window.location.pathname,
+        },
+      }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: body.msg || body.error_description || body.message || `Kod gönderilemedi (HTTP ${res.status}).`,
+      };
+    }
+    state.otpEmail = cleanEmail;
+    state.otpStep = 'code';
+    state.otpCode = '';
+    state.otpMessage = `${cleanEmail} adresine doğrulama kodu / bağlantısı gönderildi. Gelen 6 haneli kodu aşağıya gir (veya e-postadaki bağlantıya tıkla).`;
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message || 'Bağlantı hatası oluştu.' };
+  } finally {
+    state.otpBusy = false;
+    render();
+  }
+}
+
+async function verifyOtpCode(email, token) {
+  const cleanEmail = String(email || state.otpEmail || '').trim().toLowerCase();
+  const cleanToken = String(token || '').replace(/\s+/g, '');
+  if (!cleanEmail) {
+    return { ok: false, error: 'Önce e-posta adresini gir.' };
+  }
+  if (!cleanToken) {
+    return { ok: false, error: 'E-postana gelen tek kullanımlık kodu gir.' };
+  }
+  state.otpBusy = true;
+  state.otpError = '';
+  render();
+
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/verify`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email: cleanEmail,
+        token: cleanToken,
+        type: 'email',
+      }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || !body.access_token) {
+      return {
+        ok: false,
+        error: body.msg || body.error_description || body.message || 'Kod doğrulanamadı. Kodun süresinin dolmadığından emin ol.',
+      };
+    }
+    state.session = {
+      access_token: body.access_token,
+      refresh_token: body.refresh_token || '',
+      expires_at: body.expires_at || 0,
+      user: body.user || { email: cleanEmail },
+    };
+    saveJson(LS_SESSION, state.session);
+    state.otpStep = 'email';
+    state.otpCode = '';
+    state.otpMessage = '';
+    await syncUserDataWithCloud(true);
+    showToast('Giriş yapıldı ve verilerin eşitlendi.');
+    state.viewStack = [];
+    render();
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message || 'Doğrulama sırasında ağ hatası oluştu.' };
+  } finally {
+    state.otpBusy = false;
+    render();
+  }
+}
+
+async function signOutUser() {
+  try {
+    if (state.session?.access_token) {
+      await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${state.session.access_token}`,
+        },
+      });
+    }
+  } catch {}
+  state.session = null;
+  state.profile = null;
+  state.otpStep = 'email';
+  state.otpCode = '';
+  state.otpMessage = '';
+  state.otpError = '';
+  saveJson(LS_SESSION, null);
+  showToast('Çıkış yapıldı.');
+  render();
+}
+
+async function ensureProfileRow(user) {
+  if (!user?.id) return null;
+  const uid = user.id;
+  const email = user.email || state.otpEmail || '';
+  const hdrs = getAuthHeaders(true);
+  hdrs.Prefer = 'return=representation';
+
+  const getRes = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}&select=*`, {
+    headers: getAuthHeaders(false),
+  });
+  if (getRes.ok) {
+    const rows = await getRes.json();
+    if (Array.isArray(rows) && rows.length > 0) {
+      return rows[0];
+    }
+  }
+
+  // Tetikleyici çalışmadıysa veya profil yoksa oluşturmayı dene
+  const insRes = await fetch(`${SUPABASE_URL}/rest/v1/profiles`, {
+    method: 'POST',
+    headers: hdrs,
+    body: JSON.stringify({
+      id: uid,
+      email: email || `${uid}@pano.local`,
+      bildirim_yaslari: state.alarms.ages,
+      kvkk_onay_versiyonu: 'v1.0',
+      kvkk_onay_zamani: new Date().toISOString(),
+    }),
+  });
+  if (insRes.ok) {
+    const created = await insRes.json();
+    return Array.isArray(created) ? created[0] : created;
+  }
+
+  const getAfter = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}&select=*`, {
+    headers: getAuthHeaders(false),
+  });
+  if (getAfter.ok) {
+    const rowsAfter = await getAfter.json();
+    if (Array.isArray(rowsAfter) && rowsAfter.length > 0) return rowsAfter[0];
+  }
+  return null;
+}
+
+async function syncUserDataWithCloud(mergeLocalBookmarks = false) {
+  const user = await fetchCurrentUser();
+  if (!user?.id) return;
+  const uid = user.id;
+
+  const prof = await ensureProfileRow(user);
+  if (prof) {
+    state.profile = prof;
+    if (Array.isArray(prof.bildirim_yaslari) && prof.bildirim_yaslari.length > 0) {
+      state.alarms.ages = normalizeAlarms({ ...state.alarms, ages: prof.bildirim_yaslari }).ages;
+      saveJson(LS_ALARMS, state.alarms);
+    }
+    if (prof.uyelik_durumu === 'erken_erisim' || prof.secilen_plan_tercihi) {
+      state.earlyAccessActive = true;
+      saveJson(LS_PLAN, prof.secilen_plan_tercihi || 'erken_erisim');
+      if (prof.secilen_plan_tercihi === 'yillik_790') state.selectedPlan = 'yillik';
+      else if (prof.secilen_plan_tercihi === 'aylik_99') state.selectedPlan = 'aylik';
+    }
+  }
+
+  // Bookmarks senkronizasyonu
+  const bmRes = await fetch(`${SUPABASE_URL}/rest/v1/bookmarks?user_id=eq.${encodeURIComponent(uid)}&select=source_id,event_id`, {
+    headers: getAuthHeaders(false),
+  });
+  if (bmRes.ok) {
+    const cloudBms = await bmRes.json();
+    const cloudSrcIds = cloudBms.map((b) => b.source_id).filter((x) => x !== null && x !== undefined);
+    const cloudEvIds = cloudBms.map((b) => b.event_id).filter(Boolean);
+
+    if (mergeLocalBookmarks) {
+      const missingSrc = state.savedVenues.filter((id) => !cloudSrcIds.includes(id));
+      const missingEv = state.savedEvents.filter((id) => !cloudEvIds.includes(id));
+      const toInsert = [
+        ...missingSrc.map((source_id) => ({ user_id: uid, source_id, event_id: null })),
+        ...missingEv.map((event_id) => ({ user_id: uid, source_id: null, event_id })),
+      ];
+      if (toInsert.length > 0) {
+        await fetch(`${SUPABASE_URL}/rest/v1/bookmarks`, {
+          method: 'POST',
+          headers: getAuthHeaders(true),
+          body: JSON.stringify(toInsert),
+        }).catch(() => {});
+      }
+      state.savedVenues = Array.from(new Set([...cloudSrcIds, ...state.savedVenues]));
+      state.savedEvents = Array.from(new Set([...cloudEvIds, ...state.savedEvents]));
+    } else {
+      state.savedVenues = cloudSrcIds;
+      state.savedEvents = cloudEvIds;
+    }
+    saveJson(LS_SAVED_VENUES, state.savedVenues);
+    saveJson(LS_SAVED_EVENTS, state.savedEvents);
+  }
+
+  // Alarms senkronizasyonu
+  const alRes = await fetch(`${SUPABASE_URL}/rest/v1/alarms?user_id=eq.${encodeURIComponent(uid)}&durum=eq.aktif&select=source_id,event_id`, {
+    headers: getAuthHeaders(false),
+  });
+  if (alRes.ok) {
+    const activeAlarms = await alRes.json();
+    const srcAlarm = activeAlarms.find((a) => a.source_id !== null && a.source_id !== undefined);
+    const evAlarm = activeAlarms.find((a) => Boolean(a.event_id));
+    state.alarms.sourceId = srcAlarm ? srcAlarm.source_id : null;
+    state.alarms.eventId = evAlarm ? evAlarm.event_id : null;
+    saveJson(LS_ALARMS, state.alarms);
+  }
+}
+
+async function persistBookmark(type, id, add) {
+  const uid = getUserId();
+  if (!uid) return;
+  try {
+    if (add) {
+      const payload = type === 'source'
+        ? { user_id: uid, source_id: id, event_id: null }
+        : { user_id: uid, source_id: null, event_id: id };
+      await fetch(`${SUPABASE_URL}/rest/v1/bookmarks`, {
+        method: 'POST',
+        headers: getAuthHeaders(true),
+        body: JSON.stringify(payload),
+      });
+    } else {
+      const filter = type === 'source'
+        ? `user_id=eq.${encodeURIComponent(uid)}&source_id=eq.${encodeURIComponent(id)}`
+        : `user_id=eq.${encodeURIComponent(uid)}&event_id=eq.${encodeURIComponent(id)}`;
+      await fetch(`${SUPABASE_URL}/rest/v1/bookmarks?${filter}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(false),
+      });
+    }
+  } catch {}
+}
+
+async function persistAlarmAges(ages) {
+  const uid = getUserId();
+  if (!uid) return;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}`, {
+      method: 'PATCH',
+      headers: { ...getAuthHeaders(true), Prefer: 'return=representation' },
+      body: JSON.stringify({ bildirim_yaslari: ages }),
+    });
+    if (res.ok) {
+      const rows = await res.json().catch(() => []);
+      if (Array.isArray(rows) && rows[0]) state.profile = rows[0];
+    }
+  } catch {}
+}
+
+async function persistEarlyAccessPlan(planKey) {
+  saveJson(LS_PLAN, planKey);
+  state.earlyAccessActive = true;
+  const uid = getUserId();
+  if (!uid) return { synced: false };
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}`, {
+      method: 'PATCH',
+      headers: { ...getAuthHeaders(true), Prefer: 'return=representation' },
+      body: JSON.stringify({
+        uyelik_durumu: 'erken_erisim',
+        secilen_plan_tercihi: planKey,
+        erken_erisim_baslangic: new Date().toISOString(),
+      }),
+    });
+    if (res.ok) {
+      const rows = await res.json().catch(() => []);
+      if (Array.isArray(rows) && rows[0]) state.profile = rows[0];
+      return { synced: true };
+    }
+    return { synced: false };
+  } catch {
+    return { synced: false };
+  }
+}
+
+async function setAlarmDirect(type, id, activate) {
+  const uid = getUserId();
+  if (!uid) return { ok: true };
+  try {
+    if (!activate) {
+      const filter = type === 'source'
+        ? `user_id=eq.${encodeURIComponent(uid)}&source_id=eq.${encodeURIComponent(id)}`
+        : `user_id=eq.${encodeURIComponent(uid)}&event_id=eq.${encodeURIComponent(id)}`;
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/alarms?${filter}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(false),
+      });
+      return { ok: res.ok };
+    }
+
+    const payload = type === 'source'
+      ? { user_id: uid, source_id: id, event_id: null, durum: 'aktif' }
+      : { user_id: uid, source_id: null, event_id: id, durum: 'aktif' };
+
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/alarms`, {
+      method: 'POST',
+      headers: { ...getAuthHeaders(true), Prefer: 'return=representation' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) return { ok: true };
+    const errText = await res.text().catch(() => '');
+    if (errText.includes('FREE_SOURCE_LIMIT_REACHED') || errText.includes('FREE_EVENT_LIMIT_REACHED')) {
+      return { ok: false, limitReached: true };
+    }
+    return { ok: false, error: errText || 'Alarm kaydedilemedi.' };
+  } catch (err) {
+    return { ok: false, error: err.message || 'Bağlantı hatası.' };
+  }
+}
+
+async function callReplaceFreeAlarmRpc(type, id) {
+  const uid = getUserId();
+  if (!uid) return { ok: true };
+  try {
+    const params = type === 'source'
+      ? { p_yeni_source_id: Number(id), p_yeni_event_id: null }
+      : { p_yeni_source_id: null, p_yeni_event_id: String(id) };
+
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/replace_free_alarm`, {
+      method: 'POST',
+      headers: getAuthHeaders(true),
+      body: JSON.stringify(params),
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => '');
+      return { ok: false, error: txt || `RPC hatası (${res.status})` };
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message || 'RPC bağlantı hatası.' };
+  }
 }
 
 function getGroupedVenueEvents(srcId) {
@@ -163,12 +650,12 @@ function getMapUrlForEvent(ev) {
   const mekan = ev.mekan_id ? state.sourcesById[ev.mekan_id] : null;
   const src = state.sourcesById[ev.source_id];
   const place = ev.mekan_adi_override || (mekan ? mekan.kaynak_adi : (src ? src.kaynak_adi : ''));
-  const query = [place, ev.semt, 'İstanbul'].filter(Boolean).join(', ');
+  const query = [place, ev.semt].filter(Boolean).join(', ');
   return 'https' + '://maps.google.com/?q=' + encodeURIComponent(query);
 }
 
 function getMapUrlForVenue(src) {
-  const query = [src.kaynak_adi, src.semt !== 'Farklı Mekânlarda' ? src.semt : '', 'İstanbul'].filter(Boolean).join(', ');
+  const query = [src.kaynak_adi, src.semt !== 'Farklı Mekânlarda' ? src.semt : ''].filter(Boolean).join(', ');
   return 'https' + '://maps.google.com/?q=' + encodeURIComponent(query);
 }
 
@@ -176,7 +663,7 @@ function getGoogleCalendarUrl(ev) {
   const start = new Date(ev.baslangic_zamani);
   const end = ev.bitis_zamani ? new Date(ev.bitis_zamani) : new Date(start.getTime() + 60 * 60 * 1000);
   const fmt = (d) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-  const loc = [getEventOrganizerLine(ev), ev.semt, 'İstanbul'].filter(Boolean).join(', ');
+  const loc = [getEventOrganizerLine(ev), ev.semt].filter(Boolean).join(', ');
   const details = `${ev.aciklama}\n\nKayıt: ${ev.kayit_url}`;
   return (
     'https' + '://calendar.google.com/calendar/render?action=TEMPLATE' +
@@ -191,7 +678,7 @@ function downloadAppleCalendar(ev) {
   const start = new Date(ev.baslangic_zamani);
   const end = ev.bitis_zamani ? new Date(ev.bitis_zamani) : new Date(start.getTime() + 60 * 60 * 1000);
   const fmt = (d) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-  const loc = [getEventOrganizerLine(ev), ev.semt, 'İstanbul'].filter(Boolean).join(', ');
+  const loc = [getEventOrganizerLine(ev), ev.semt].filter(Boolean).join(', ');
   const ics = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Pano//TR', 'BEGIN:VEVENT',
     `UID:${ev.id}@pano`, `DTSTAMP:${fmt(new Date())}`, `DTSTART:${fmt(start)}`, `DTEND:${fmt(end)}`,
@@ -268,33 +755,20 @@ function openMembershipPage(replaceTop = false) {
 }
 
 async function fetchSupabaseData() {
-  const url = normalizeBaseUrl(state.config.url);
-  const key = (state.config.key || '').trim();
-  if (!url || !key) { render(); return; }
-
-  if (key.startsWith('sb_secret_')) {
-    state.error = 'Gizli anahtar (sb_secret_) tarayıcıda kullanılamaz. Supabase Settings > API Keys altındaki Publishable (sb_publishable_...) anahtarını gir.';
-    state.loading = false;
-    render();
-    return;
-  }
-
   state.loading = true;
   state.error = null;
   state.rlsWarning = false;
   render();
 
-  const headers = { apikey: key, Accept: 'application/json' };
-  if (key.startsWith('eyJ')) headers.Authorization = `Bearer ${key}`;
-
+  const headers = { apikey: SUPABASE_PUBLISHABLE_KEY, Accept: 'application/json' };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
 
   try {
     const nowIso = new Date().toISOString();
     const [srcRes, evRes] = await Promise.all([
-      fetch(`${url}/rest/v1/sources?select=*&order=id.asc`, { headers, signal: controller.signal }),
-      fetch(`${url}/rest/v1/events?select=*&yayinda=eq.true&baslangic_zamani=gte.${encodeURIComponent(nowIso)}&order=baslangic_zamani.asc`, { headers, signal: controller.signal }),
+      fetch(`${SUPABASE_URL}/rest/v1/sources?select=*&order=id.asc`, { headers, signal: controller.signal }),
+      fetch(`${SUPABASE_URL}/rest/v1/events?select=*&yayinda=eq.true&baslangic_zamani=gte.${encodeURIComponent(nowIso)}&order=baslangic_zamani.asc`, { headers, signal: controller.signal }),
     ]);
     if (!srcRes.ok || !evRes.ok) {
       const errText = await (!srcRes.ok ? srcRes.text() : evRes.text());
@@ -307,6 +781,10 @@ async function fetchSupabaseData() {
     state.sources.forEach((s) => { state.sourcesById[s.id] = s; });
     state.events = Array.isArray(events) ? events : [];
     if (state.sources.length === 0 && state.events.length === 0) state.rlsWarning = true;
+
+    if (state.session?.access_token) {
+      await syncUserDataWithCloud(false);
+    }
   } catch (err) {
     state.error = err.name === 'AbortError' ? 'Bağlantı zaman aşımına uğradı. İnternetini kontrol edip yenile.' : (err.message || 'Bağlantı kurulamadı.');
   } finally {
@@ -316,25 +794,39 @@ async function fetchSupabaseData() {
   }
 }
 
-function toggleSaveEvent(evId, e) {
+async function toggleSaveEvent(evId, e) {
   if (e) e.stopPropagation();
   const idx = state.savedEvents.indexOf(evId);
-  if (idx >= 0) { state.savedEvents.splice(idx, 1); showToast('Etkinlik Listemden çıkarıldı.'); }
-  else { state.savedEvents.push(evId); showToast('Etkinlik Listeme eklendi.'); }
+  const adding = idx < 0;
+  if (adding) {
+    state.savedEvents.push(evId);
+    showToast('Etkinlik Listeme eklendi.');
+  } else {
+    state.savedEvents.splice(idx, 1);
+    showToast('Etkinlik Listemden çıkarıldı.');
+  }
   saveJson(LS_SAVED_EVENTS, state.savedEvents);
   render();
+  await persistBookmark('event', evId, adding);
 }
 
-function toggleSaveVenue(srcId, e) {
+async function toggleSaveVenue(srcId, e) {
   if (e) e.stopPropagation();
   const idx = state.savedVenues.indexOf(srcId);
-  if (idx >= 0) { state.savedVenues.splice(idx, 1); showToast('Mekân Listemden çıkarıldı.'); }
-  else { state.savedVenues.push(srcId); showToast('Mekân Listeme eklendi.'); }
+  const adding = idx < 0;
+  if (adding) {
+    state.savedVenues.push(srcId);
+    showToast('Mekân Listeme eklendi.');
+  } else {
+    state.savedVenues.splice(idx, 1);
+    showToast('Mekân Listemden çıkarıldı.');
+  }
   saveJson(LS_SAVED_VENUES, state.savedVenues);
   render();
+  await persistBookmark('source', srcId, adding);
 }
 
-function requestAlarmToggle(type, id, e) {
+async function requestAlarmToggle(type, id, e) {
   if (e) e.stopPropagation();
   const label = type === 'source'
     ? (state.sourcesById[id]?.kaynak_adi || 'Seçili kaynak')
@@ -347,9 +839,21 @@ function requestAlarmToggle(type, id, e) {
     saveJson(LS_ALARMS, state.alarms);
     showToast('Alarm kapatıldı.');
     render();
+    await setAlarmDirect(type, id, false);
     return;
   }
+
   if (current === null) {
+    const res = await setAlarmDirect(type, id, true);
+    if (!res.ok && res.limitReached) {
+      const otherLabel = type === 'source' ? 'Mevcut mekân takibi' : 'Mevcut etkinlik takibi';
+      pushView({ type: 'swap', data: { field, id, label, currentLabel: otherLabel } });
+      return;
+    }
+    if (!res.ok) {
+      showToast(res.error || 'Alarm kurulamadı.');
+      return;
+    }
     state.alarms[field] = id;
     saveJson(LS_ALARMS, state.alarms);
     showToast(`Alarm kuruldu: ${label}`, true);
@@ -398,7 +902,7 @@ function renderTopBar() {
         <h1 class="brand-title">Pano</h1>
         <p class="brand-sub">0–12 yaş için sanat, tasarım ve doğa seçkisi</p>
       </div>
-      <button class="icon-btn" id="btn-account" aria-label="Hesap" title="Hesap ve Bağlantı">${svgUser()}</button>
+      <button class="icon-btn" id="btn-account" aria-label="Hesap" title="Hesap">${svgUser()}</button>
     `;
     document.getElementById('btn-account').onclick = openAccountPage;
     return;
@@ -644,30 +1148,72 @@ function renderVenueDetailPage(srcId) {
 }
 
 function renderAccountPage() {
+  const email = state.session?.user?.email || state.profile?.email || '';
+  if (state.session?.access_token) {
+    const planLabel = state.profile?.secilen_plan_tercihi === 'yillik_790'
+      ? 'Yıllık (790 TL) · Erken Erişim'
+      : (state.profile?.secilen_plan_tercihi === 'aylik_99'
+        ? 'Aylık (99 TL) · Erken Erişim'
+        : (state.earlyAccessActive ? 'Erken Erişim' : 'Ücretsiz'));
+
+    return `
+      <div class="detail-hero">
+        <div class="source-line" style="margin-bottom:4px;">Oturum aktif</div>
+        <h3 class="card-title" style="margin-bottom:6px;">${esc(email || 'Kullanıcı hesabı')}</h3>
+        <p class="card-desc" style="margin-bottom:12px;">
+          Listem (${state.savedEvents.length + state.savedVenues.length} kayıt), bildirim yaşları ve alarm tercihlerin hesabınla eşitleniyor. Durum: <strong>${esc(planLabel)}</strong>.
+        </p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="secondary-btn" id="btn-open-membership-acc">Üyelik Tercihi</button>
+          <button class="secondary-btn" id="btn-sign-out">Çıkış Yap</button>
+        </div>
+      </div>
+
+      <div class="detail-block">
+        <h4>Bilgilendirme</h4>
+        <p>Girişsiz gezindiğinde Listem ve alarm tercihlerin bu cihazda saklanır; giriş yaptığında hesaba taşınır ve eşitlenir.</p>
+        <div style="margin-top:10px;"><button class="mini-link" id="btn-kvkk">KVKK Aydınlatma Notu</button></div>
+      </div>
+    `;
+  }
+
   return `
     <div class="detail-hero">
       <h3 class="card-title" style="margin-bottom:6px;">Giriş yap</h3>
-      <p class="card-desc">Giriş kodu almak için e-posta adresinle devam et.</p>
-      <input class="text-input" id="login-email-input" type="email" placeholder="ornek@eposta.com" style="margin-bottom:10px;" />
-      <button class="primary-btn" id="btn-demo-login">Giriş Kodu Gönder</button>
-      <div style="margin-top:10px;text-align:center;"><button class="mini-link" id="btn-kvkk">KVKK Aydınlatma Metni</button></div>
-    </div>
+      <p class="card-desc">E-posta adresine tek kullanımlık kod gönderelim; böylece Listem ve alarmların hesabında saklansın.</p>
+      ${state.otpError ? `<div class="warn-box">${esc(state.otpError)}</div>` : ''}
+      ${state.otpMessage ? `<div class="card-status-wrap"><span class="card-status-strip">${esc(state.otpMessage)}</span></div>` : ''}
 
-    <div class="detail-block">
-      <h4>Supabase Bağlantısı</h4>
-      <label class="field-label" for="cfg-url">Project URL</label>
-      <input class="text-input" id="cfg-url" type="text" value="${esc(state.config.url)}" placeholder="proje-id.supabase.co" />
-      <label class="field-label" for="cfg-key">Publishable Key</label>
-      <input class="text-input" id="cfg-key" type="password" value="${esc(state.config.key)}" placeholder="sb_publishable_... veya eyJ..." />
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
-        <button class="primary-btn" id="btn-save-cfg">Bağlan / Yenile</button>
-        <button class="secondary-btn" id="btn-clear-cfg">Temizle</button>
+      <label class="field-label" for="login-email-input">E-posta adresi</label>
+      <input class="text-input" id="login-email-input" type="email" value="${esc(state.otpEmail)}" placeholder="ornek@eposta.com" style="margin-bottom:10px;" />
+
+      ${state.otpStep === 'email' ? `
+        <button class="primary-btn ${state.otpBusy ? 'disabled' : ''}" id="btn-send-otp" ${state.otpBusy ? 'disabled' : ''}>
+          ${state.otpBusy ? 'Gönderiliyor...' : 'Giriş Kodu Gönder'}
+        </button>
+      ` : `
+        <label class="field-label" for="login-otp-code">6 haneli doğrulama kodu</label>
+        <input class="text-input" id="login-otp-code" type="text" inputmode="numeric" maxlength="10" value="${esc(state.otpCode)}" placeholder="123456" style="margin-bottom:10px;letter-spacing:0.12em;" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="primary-btn ${state.otpBusy ? 'disabled' : ''}" id="btn-verify-otp" ${state.otpBusy ? 'disabled' : ''}>
+            ${state.otpBusy ? 'Doğrulanıyor...' : 'Kodu Doğrula'}
+          </button>
+          <button class="secondary-btn" id="btn-resend-otp" ${state.otpBusy ? 'disabled' : ''}>Tekrar Gönder</button>
+        </div>
+        <div style="margin-top:8px;text-align:center;">
+          <button class="mini-link" id="btn-change-email">E-posta adresini değiştir</button>
+        </div>
+      `}
+
+      <div style="margin-top:12px;text-align:center;">
+        <button class="mini-link" id="btn-kvkk">KVKK Aydınlatma Metni</button>
       </div>
     </div>
   `;
 }
 
 function renderMembershipPage() {
+  const savedPref = state.profile?.secilen_plan_tercihi || loadJson(LS_PLAN, null);
   return `
     <div class="detail-hero">
       <h3 class="card-title" style="font-size:16.5px;margin-bottom:8px;">Tüm mekân, ekip ve etkinlikleri takip et</h3>
@@ -684,6 +1230,7 @@ function renderMembershipPage() {
           <div style="font-size:11.5px;color:#5C5A55;margin-top:2px;">Aylık 66 TL'ye denk gelir</div>
         </button>
       </div>
+      ${savedPref ? `<div class="card-status-wrap"><span class="card-status-strip">Kayıtlı tercihin: ${savedPref === 'yillik_790' ? 'Yıllık (790 TL)' : 'Aylık (99 TL)'}</span></div>` : ''}
       <button class="primary-btn" id="btn-start-early">Üyeliği Başlat</button>
     </div>
   `;
@@ -934,27 +1481,8 @@ function renderAjandam() {
   `;
 }
 
-function renderSetupScreen() {
-  return `
-    <div class="setup-card">
-      <h2>Supabase Canlı Bağlantısı</h2>
-      <p>Gerçek verilerini doğrudan Supabase üzerinden okumak için Project URL ve açık <strong>Publishable</strong> anahtarını gir (bilgiler yalnızca bu tarayıcıda saklanır).</p>
-      <label class="field-label" for="init-url">Project URL</label>
-      <input class="text-input" id="init-url" type="text" value="${esc(state.config.url)}" placeholder="proje-id.supabase.co" />
-      <label class="field-label" for="init-key">Publishable Key</label>
-      <input class="text-input" id="init-key" type="password" value="${esc(state.config.key)}" placeholder="sb_publishable_... veya eyJ..." />
-      <div style="margin-top:14px;"><button class="primary-btn" id="btn-init-connect">Bağlan ve Verileri Yükle</button></div>
-    </div>
-  `;
-}
-
 function bindEvents() {
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
-  on('btn-init-connect', () => {
-    state.config = { url: document.getElementById('init-url').value.trim(), key: document.getElementById('init-key').value.trim() };
-    saveJson(LS_CONFIG, state.config);
-    fetchSupabaseData();
-  });
 
   const currentView = state.viewStack.length > 0 ? state.viewStack[state.viewStack.length - 1] : null;
   if (currentView) {
@@ -968,28 +1496,53 @@ function bindEvents() {
     } else if (currentView.type === 'venue') {
       on('btn-show-all-venue-evs', () => { state.venueShowAllEvents = true; render(); });
     } else if (currentView.type === 'account') {
-      on('btn-demo-login', () => showToast('E-posta koduyla giriş bir sonraki aşamada bağlanacak.'));
-      on('btn-kvkk', () => showToast('KVKK Aydınlatma Metni canlı çıkış öncesinde eklenecek.'));
-      on('btn-save-cfg', () => {
-        state.config = { url: document.getElementById('cfg-url').value.trim(), key: document.getElementById('cfg-key').value.trim() };
-        saveJson(LS_CONFIG, state.config);
-        state.viewStack = [];
-        fetchSupabaseData();
-      });
-      on('btn-clear-cfg', () => {
-        state.config = { url: '', key: '' }; state.sources = []; state.events = []; state.viewStack = [];
-        saveJson(LS_CONFIG, state.config);
+      const emailEl = document.getElementById('login-email-input');
+      if (emailEl) {
+        emailEl.oninput = (e) => { state.otpEmail = e.target.value; };
+      }
+      const codeEl = document.getElementById('login-otp-code');
+      if (codeEl) {
+        codeEl.oninput = (e) => { state.otpCode = e.target.value; };
+      }
+      on('btn-send-otp', () => sendOtpCode(state.otpEmail));
+      on('btn-verify-otp', () => verifyOtpCode(state.otpEmail, state.otpCode));
+      on('btn-resend-otp', () => sendOtpCode(state.otpEmail));
+      on('btn-change-email', () => {
+        state.otpStep = 'email';
+        state.otpCode = '';
+        state.otpError = '';
+        state.otpMessage = '';
         render();
       });
+      on('btn-sign-out', signOutUser);
+      on('btn-open-membership-acc', () => openMembershipPage());
+      on('btn-kvkk', () => showToast('KVKK Aydınlatma Metni: E-posta ve tercih verilerin hizmet sunumu için işlenir.'));
     } else if (currentView.type === 'membership') {
       on('plan-aylik', () => { state.selectedPlan = 'aylik'; render(); });
       on('plan-yillik', () => { state.selectedPlan = 'yillik'; render(); });
-      on('btn-start-early', () => pushView({ type: 'early' }, true));
+      on('btn-start-early', async () => {
+        const planKey = state.selectedPlan === 'yillik' ? 'yillik_790' : 'aylik_99';
+        const res = await persistEarlyAccessPlan(planKey);
+        if (!getUserId()) {
+          showToast('Erken erişim tercihi bu cihazda kaydedildi.');
+        } else if (res.synced) {
+          showToast('Erken erişim tercihin hesabına kaydedildi.');
+        } else {
+          showToast('Erken erişim tercihi kaydedildi.');
+        }
+        pushView({ type: 'early' }, true);
+      });
     } else if (currentView.type === 'early') {
       on('btn-early-ok', goBack);
     } else if (currentView.type === 'swap') {
       const d = currentView.data;
-      on('btn-swap-alarm', () => {
+      on('btn-swap-alarm', async () => {
+        const type = d.field === 'sourceId' ? 'source' : 'event';
+        const res = await callReplaceFreeAlarmRpc(type, d.id);
+        if (!res.ok) {
+          showToast(res.error || 'Takip değiştirilemedi.');
+          return;
+        }
         state.alarms[d.field] = d.id;
         saveJson(LS_ALARMS, state.alarms);
         goBack();
@@ -1037,17 +1590,32 @@ function bindEvents() {
   on('seg-listem', () => { state.ajandaSub = 'listem'; render(); });
   on('seg-alarmlar', () => { state.ajandaSub = 'alarmlar'; render(); });
   document.querySelectorAll('[data-alarm-age]').forEach((b) => {
-    b.onclick = () => {
+    b.onclick = async () => {
       const age = Number(b.dataset.alarmAge);
       const idx = state.alarms.ages.indexOf(age);
       if (idx >= 0) { if (state.alarms.ages.length > 1) state.alarms.ages.splice(idx, 1); }
       else { state.alarms.ages.push(age); state.alarms.ages.sort((a, c) => a - c); }
       saveJson(LS_ALARMS, state.alarms);
       render();
+      await persistAlarmAges(state.alarms.ages);
     };
   });
-  on('btn-clear-src-alarm', () => { state.alarms.sourceId = null; saveJson(LS_ALARMS, state.alarms); showToast('Mekân takibi kapatıldı.'); render(); });
-  on('btn-clear-ev-alarm', () => { state.alarms.eventId = null; saveJson(LS_ALARMS, state.alarms); showToast('Etkinlik takibi kapatıldı.'); render(); });
+  on('btn-clear-src-alarm', async () => {
+    const prevId = state.alarms.sourceId;
+    state.alarms.sourceId = null;
+    saveJson(LS_ALARMS, state.alarms);
+    showToast('Mekân takibi kapatıldı.');
+    render();
+    if (prevId !== null) await setAlarmDirect('source', prevId, false);
+  });
+  on('btn-clear-ev-alarm', async () => {
+    const prevId = state.alarms.eventId;
+    state.alarms.eventId = null;
+    saveJson(LS_ALARMS, state.alarms);
+    showToast('Etkinlik takibi kapatıldı.');
+    render();
+    if (prevId) await setAlarmDirect('event', prevId, false);
+  });
   on('btn-open-offer-from-alarms', () => openMembershipPage());
 }
 
@@ -1062,11 +1630,10 @@ function render() {
   shell.classList.toggle('in-secki', Boolean(currentView && currentView.type === 'secki'));
   nav.classList.toggle('hidden', Boolean(currentView));
 
-  if (!state.config.url || !state.config.key) { main.innerHTML = renderSetupScreen(); bindEvents(); return; }
   let banners = '';
-  if (state.loading) banners += '<div class="empty-box" style="margin-bottom:12px;">Veriler Supabase üzerinden yükleniyor...</div>';
-  if (state.error) banners += `<div class="warn-box">Bağlantı hatası: ${esc(state.error)}<br><br><button class="mini-link" style="color:#B54834;" onclick="openAccountPage()">Bağlantı ayarlarını kontrol et</button></div>`;
-  if (state.rlsWarning) banners += '<div class="warn-box">Bağlantı başarılı ancak 0 satır döndü. Supabase üzerinde <strong>sources</strong> ve <strong>events</strong> tabloları için herkese açık okuma (SELECT) kuralını çalıştırdığından emin ol.</div>';
+  if (state.loading) banners += '<div class="empty-box" style="margin-bottom:12px;">Veriler yükleniyor...</div>';
+  if (state.error) banners += `<div class="warn-box">Bağlantı hatası: ${esc(state.error)}<br><br><button class="mini-link" style="color:#B54834;" onclick="openAccountPage()">Hesap ekranını aç</button></div>`;
+  if (state.rlsWarning) banners += '<div class="warn-box">Bağlantı başarılı ancak 0 satır döndü. Okuma izinlerini kontrol et.</div>';
 
   let body = '';
   if (!state.loading) {
@@ -1090,5 +1657,5 @@ function render() {
   bindEvents();
 }
 
-if (state.config.url && state.config.key) fetchSupabaseData();
-else render();
+consumeUrlAuthHash();
+fetchSupabaseData();
