@@ -272,7 +272,7 @@ async function sendOtpCode(email) {
     state.otpEmail = cleanEmail;
     state.otpStep = 'code';
     state.otpCode = '';
-    state.otpMessage = `${cleanEmail} adresine doğrulama kodu / bağlantısı gönderildi. Gelen 6 haneli kodu aşağıya gir (veya e-postadaki bağlantıya tıkla).`;
+    state.otpMessage = `${cleanEmail} adresine giriş kodu gönderildi. Gelen 6 haneli kodu aşağıya gir (veya e-postadaki bağlantıya tıkla).`;
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err.message || 'Bağlantı hatası oluştu.' };
@@ -288,8 +288,8 @@ async function verifyOtpCode(email, token) {
   if (!cleanEmail) {
     return { ok: false, error: 'Önce e-posta adresini gir.' };
   }
-  if (!cleanToken) {
-    return { ok: false, error: 'E-postana gelen tek kullanımlık kodu gir.' };
+  if (!/^\d{6}$/.test(cleanToken)) {
+    return { ok: false, error: '6 haneli sayısal giriş kodunu gir.' };
   }
   state.otpBusy = true;
   state.otpError = '';
